@@ -1,77 +1,236 @@
 .employee {
-    width: 100%;
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: flex;
-    position: relative;
-    isolation: isolate;
-    background-color: transparent;
-    color: #F1F4F9;
-    direction: rtl;
-    font-family: var(--font-persian, 'IRANYekan', sans-serif);
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  background-color: transparent;
+  color: #f1f4f9;
+  direction: rtl;
+  font-family: var(--font-persian, "IRANYekan", sans-serif);
 }
 
 .employeemain {
-    flex: 1;
-    min-width: 0;
-    padding: 0 32px 32px;
-    position: relative;
-    z-index: 1;
+  flex: 1;
+  min-width: 0;
+  padding: 0 32px 32px;
+  position: relative;
+  z-index: 1;
 }
 
 .header {
-    min-height: 72px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    border-bottom: 1px solid #263545;
-    color: #A0ADBF;
-    font-size: 13px;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #263545;
+  color: #a0adbf;
+  font-size: 13px;
 }
 
-.headeridentity { display: flex; align-items: center; gap: 12px; }
-.menubutton { display: none; }
-.page { display: flex; flex-direction: column; gap: 22px; padding-top: 28px; }
-.page h1 { font-size: 25px; margin: 0; }
-.page h2 { font-size: 18px; margin: 0; }
-.page p { margin: 0; }
-.welcome, .card { background-color: transparent; backdrop-filter:blur(8px) ;  border: 1px solid #263545; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
-.welcome p { color: #4DC7B7; font-size: 12px; }
-.welcome span, .card p, .notice { color: #A0ADBF; font-size: 13px; }
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.cards h2 { color: #4DC7B7; font-size: 28px; }
-.actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.primarybutton, .secondarybutton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px; border: 1px solid #4DC7B7; border-radius: 6px; font-family: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
-.primarybutton { background-color: #4DC7B7; color: #080C12; }
-.secondarybutton { background-color: transparent; color: #4DC7B7; }
-.requestform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.requestform label { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #A0ADBF; }
-.requestform input, .requestform select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #293848; border-radius: 6px; background-color: #080C12; color: #F1F4F9; padding: 10px; font: inherit; }
-.requestform button { grid-column: 1 / -1; justify-self: start; }
-.employee :is(button, a, input, select):focus-visible { outline: 2px solid #4DC7B7; outline-offset: 2px; }
-.tablewrap { overflow-x: auto; }
-.table { width: 100%; border-collapse: collapse; text-align: right; font-size: 13px; white-space: nowrap; }
-.table th, .table td { padding: 12px; border-bottom: 1px solid #293848; }
-.table th { color: #A0ADBF; font-weight: 400; }
+.headeridentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.menubutton {
+  display: none;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 28px;
+}
+.page h1 {
+  font-size: 25px;
+  margin: 0;
+}
+.page h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.page p {
+  margin: 0;
+}
+.welcome,
+.card {
+  background-color: transparent;
+  backdrop-filter: blur(8px);
+  border: 1px solid #263545;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.welcome p {
+  color: #4dc7b7;
+  font-size: 12px;
+}
+.welcome span,
+.card p,
+.notice {
+  color: #a0adbf;
+  font-size: 13px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.cards h2 {
+  color: #4dc7b7;
+  font-size: 28px;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.primarybutton,
+.secondarybutton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #4dc7b7;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+.primarybutton {
+}
+.primarybutton:hover,
+.secondarybutton:hover {
+  cursor: pointer;
+  background-color: #4dc7b7;
+  color: #080c12;
+}
+.primarybutton {
+  background-color: transparent;
+  color: #4dc7b7;
+}
+.secondarybutton {
+  background-color: transparent;
+  color: #4dc7b7;
+}
+.requestform {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.requestform label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: #a0adbf;
+}
+.requestform input,
+.requestform select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #293848;
+  border-radius: 6px;
+  background-color: #080c12;
+  color: #f1f4f9;
+  padding: 10px;
+  font: inherit;
+}
+.requestform button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.employee :is(button, a, input, select):focus-visible {
+  outline: 2px solid #4dc7b7;
+  outline-offset: 2px;
+}
+.tablewrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.table th,
+.table td {
+  padding: 12px;
+  border-bottom: 1px solid #293848;
+}
+.table th {
+  color: #a0adbf;
+  font-weight: 400;
+}
 
 @media (max-width: 1024px) {
-    .employeemain { padding: 0 24px 24px; }
+  .employeemain {
+    padding: 0 24px 24px;
+  }
 }
 
 @media (max-width: 768px) {
-    .employeemain { width: 100%; padding: 0 16px 24px; }
-    .header { min-height: 62px; font-size: 12px; }
-    .menubutton { display: grid; place-items: center; width: 40px; height: 40px; background: #111B29; border: 1px solid #293848; border-radius: 6px; color: #4DC7B7; cursor: pointer; }
-    .menubutton svg { width: 22px; height: 22px; }
-    .page { padding-top: 20px; gap: 16px; }
-    .page h1 { font-size: 21px; }
-    .welcome, .card { padding: 16px; }
-    .cards { gap: 10px; }
-    .requestform { grid-template-columns: 1fr; }
-    .requestform input, .requestform select { font-size: 16px; }
+  .employeemain {
+    width: 100%;
+    padding: 0 16px 24px;
+  }
+  .header {
+    min-height: 62px;
+    font-size: 12px;
+  }
+  .menubutton {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    background: #111b29;
+    border: 1px solid #293848;
+    border-radius: 6px;
+    color: #4dc7b7;
+    cursor: pointer;
+  }
+  .menubutton svg {
+    width: 22px;
+    height: 22px;
+  }
+  .page {
+    padding-top: 20px;
+    gap: 16px;
+  }
+  .page h1 {
+    font-size: 21px;
+  }
+  .welcome,
+  .card {
+    padding: 16px;
+  }
+  .cards {
+    gap: 10px;
+  }
+  .requestform {
+    grid-template-columns: 1fr;
+  }
+  .requestform input,
+  .requestform select {
+    font-size: 16px;
+  }
 }
 
 @media (max-width: 360px) {
-    .cards { grid-template-columns: 1fr; }
+  .cards {
+    grid-template-columns: 1fr;
+  }
 }
