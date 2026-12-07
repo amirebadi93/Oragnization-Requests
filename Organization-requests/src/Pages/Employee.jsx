@@ -9,7 +9,7 @@ import LeaveRequest from "./LeaveRequest";
 import MyRequests from "./MyRequests";
 import LeaveBalance from "./LeaveBalance";
 import Profile from "./Profile";
-import VideoBackground from "../Components/VideoBackground";
+
 
 function Employee({ onLogout, employee }) {
   const [menuopen, setMenuopen] = useState(false);
@@ -28,9 +28,6 @@ function Employee({ onLogout, employee }) {
 
   return (
     <div className={Styles.employee} dir="rtl">
-
-      <VideoBackground />
-
       <Sidebar
         open={menuopen}
         onClose={() => setMenuopen(false)}

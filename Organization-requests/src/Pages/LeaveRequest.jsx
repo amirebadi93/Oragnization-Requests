@@ -11,7 +11,9 @@ function LeaveRequest({ onAdd }) {
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
     if (type === "hourly" && data.endtime <= data.starttime) {
-      form.elements.endtime.setCustomValidity("ساعت پایان باید بعد از ساعت شروع باشد.");
+      form.elements.endtime.setCustomValidity(
+        "ساعت پایان باید بعد از ساعت شروع باشد.",
+      );
       form.elements.endtime.reportValidity();
       return;
     }
@@ -22,27 +24,100 @@ function LeaveRequest({ onAdd }) {
   return (
     <section className={Styles.page}>
       <h1>ثبت درخواست مرخصی</h1>
-      <p className={Styles.notice}>نسخه آزمایشی؛ اطلاعات فقط تا زمان بازخوانی یا خروج از این صفحه اصلی نگهداری می‌شوند.</p>
+      <p className={Styles.notice}>
+        نسخه آزمایشی؛ اطلاعات فقط تا زمان بازخوانی یا خروج از این صفحه اصلی
+        نگهداری می‌شوند.
+      </p>
       <div className={Styles.card}>
         <div className={Styles.actions}>
-          <button type="button" aria-pressed={type === "hourly"} className={type === "hourly" ? Styles.primarybutton : Styles.secondarybutton} onClick={() => setParams({ type: "hourly" })}>مرخصی ساعتی</button>
-          <button type="button" aria-pressed={type === "daily"} className={type === "daily" ? Styles.primarybutton : Styles.secondarybutton} onClick={() => setParams({ type: "daily" })}>مرخصی روزانه</button>
+          <button
+            type="button"
+            aria-pressed={type === "hourly"}
+            className={
+              type === "hourly" ? Styles.primarybutton : Styles.secondarybutton
+            }
+            onClick={() => setParams({ type: "hourly" })}
+          >
+            مرخصی ساعتی
+          </button>
+          <button
+            type="button"
+            aria-pressed={type === "daily"}
+            className={
+              type === "daily" ? Styles.primarybutton : Styles.secondarybutton
+            }
+            onClick={() => setParams({ type: "daily" })}
+          >
+            مرخصی روزانه
+          </button>
         </div>
         <form key={type} className={Styles.requestform} onSubmit={handleSubmit}>
-          <label>نام و نام خانوادگی<input name="name" required /></label>
-          <label>سمت سازمانی<input name="position" required /></label>
-          {type === "hourly" ? <>
-            <label>تاریخ مرخصی (شمسی)<input name="date" placeholder="۱۴۰۵/۰۹/۱۵" required /></label>
-            <label>از ساعت<input name="starttime" type="time" required onChange={(e) => e.currentTarget.form.elements.endtime.setCustomValidity("")} /></label>
-            <label>تا ساعت<input name="endtime" type="time" required onChange={(e) => e.currentTarget.setCustomValidity("")} /></label>
-          </> : <>
-            <label>از تاریخ (شمسی)<input name="date" placeholder="۱۴۰۵/۰۹/۱۵" required /></label>
-            <label>تا تاریخ (شمسی)<input name="enddate" placeholder="۱۴۰۵/۰۹/۱۶" required /></label>
-            <label>تعداد روز<input name="days" type="number" min="1" required /></label>
-            <label>نوع مرخصی<select name="leavetype" required><option value="استحقاقی">استحقاقی</option><option value="استعلاجی">استعلاجی</option><option value="بدون حقوق">بدون حقوق</option></select></label>
-          </>}
-          <label>نام همکار جانشین<input name="replacement" required /></label>
-          <button className={Styles.primarybutton} type="submit">ثبت آزمایشی درخواست</button>
+          <label>
+            نام و نام خانوادگی
+            <input name="name" required />
+          </label>
+          <label>
+            سمت سازمانی
+            <input name="position" required />
+          </label>
+          {type === "hourly" ? (
+            <>
+              <label>
+                تاریخ مرخصی (شمسی)
+                <input name="date" placeholder="۱۴۰۵/۰۹/۱۵" required />
+              </label>
+              <label>
+                از ساعت
+                <input
+                  name="starttime"
+                  type="time"
+                  required
+                  onChange={(e) =>
+                    e.currentTarget.form.elements.endtime.setCustomValidity("")
+                  }
+                />
+              </label>
+              <label>
+                تا ساعت
+                <input
+                  name="endtime"
+                  type="time"
+                  required
+                  onChange={(e) => e.currentTarget.setCustomValidity("")}
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <label>
+                از تاریخ (شمسی)
+                <input name="date" placeholder="۱۴۰۵/۰۹/۱۵" required />
+              </label>
+              <label>
+                تا تاریخ (شمسی)
+                <input name="enddate" placeholder="۱۴۰۵/۰۹/۱۶" required />
+              </label>
+              <label>
+                تعداد روز
+                <input name="days" type="number" min="1" required />
+              </label>
+              <label>
+                نوع مرخصی
+                <select name="leavetype" required>
+                  <option value="استحقاقی">استحقاقی</option>
+                  <option value="استعلاجی">استعلاجی</option>
+                  <option value="بدون حقوق">بدون حقوق</option>
+                </select>
+              </label>
+            </>
+          )}
+          <label>
+            نام همکار جانشین
+            <input name="replacement" required />
+          </label>
+          <button className={Styles.primarybutton} type="submit">
+            ثبت آزمایشی درخواست
+          </button>
         </form>
       </div>
     </section>
