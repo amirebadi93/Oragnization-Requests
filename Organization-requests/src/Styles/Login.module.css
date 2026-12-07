@@ -1,0 +1,421 @@
+.login {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    direction: ltr;
+    flex-direction: row;
+    align-items: stretch;
+    background-color: #080C12;
+}
+.loginlogo{
+    width: 50vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    align-content: center;
+    align-items: center;
+    position: relative
+}
+.loginlogoimage{
+    width: 100%;
+    height: 100vh;
+    background-image:
+        
+        url('../assets/bluelogin.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+.loginlogofooter {
+    background-color: transparent;
+    position:absolute ;
+    bottom: 0;
+    width: 100%;
+    height: 20%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    color: #B5A58B;
+    gap: 10px;
+}
+
+.loginlogofooter p,
+.loginlogofooter h4 {
+    margin: 0;
+}
+.loginlogofooter p {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 5px;
+    color: #B5A58B;
+}
+
+.loginlogofooter h4 {
+    font-size: 20px;
+    font-weight: 400;
+    color: #E5E5E5;
+}
+.loginline{
+    width: 1px;
+    height: 80vh;
+    background-color: white;
+}
+.loginform {
+    background-color: #080C12;
+    width: 50vw;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 40px 24px;
+    position: relative;
+    direction: rtl;
+}
+
+/* Header */
+
+.loginformheader {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    text-align: center;
+    margin-bottom: 45px;
+}
+
+.loginformsvg {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #4DC7B7;
+}
+
+.loginformsvg svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.loginformtext {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.loginformtext h4 {
+    font-family: var(--font-persian, 'IRANYekan', sans-serif);
+    font-size: 30px;
+    font-weight: 700;
+    color: #F1F4F9;
+    margin: 0;
+}
+
+.loginformtext h3 {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: #4DC7B7;
+    margin: 0;
+}
+
+.loginformtext p {
+    font-family: var(--font-persian, 'IRANYekan', sans-serif);
+    font-size: 13px;
+    font-weight: 400;
+    color: #8491A0;
+    margin: 0;
+}
+
+.logindivider {
+    width: 48px;
+    height: 1px;
+    background-color: #35454F;
+    margin: 5px 0;
+}
+
+/* Form body */
+
+.loginformbody {
+    width: 100%;
+    max-width: 350px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    font-family: var(--font-persian, 'IRANYekan', sans-serif);
+}
+
+.loginformtitle {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.loginformtitle h2 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #F1F4F9;
+    margin: 0;
+}
+
+.loginformtitle p {
+    font-size: 12px;
+    font-weight: 400;
+    color: #8491A0;
+    margin: 0;
+}
+
+.loginforminputs {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+/* Inputs */
+
+.loginforminput {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid #293848;
+    padding: 12px 0;
+    box-sizing: border-box;
+    transition: border-color 0.3s ease;
+}
+
+.loginforminput svg {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    color: #8491A0;
+    transition: color 0.3s ease;
+}
+
+.loginforminput input {
+    width: 100%;
+    min-width: 0;
+    background-color: transparent;
+    border: none;
+    outline: none;
+    color: #F1F4F9;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    padding: 5px 0;
+}
+
+.loginforminput input::placeholder {
+    color: #8491A0;
+}
+
+.loginforminput:focus-within {
+    border-bottom-color: #4DC7B7;
+}
+
+.loginforminput:focus-within svg {
+    color: #4DC7B7;
+}
+
+/* Remember me and forgot password */
+
+.loginformoptions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 11px;
+    color: #8491A0;
+}
+
+.loginformremember {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+}
+
+.loginformremember input {
+    width: 14px;
+    height: 14px;
+    accent-color: #4DC7B7;
+    cursor: pointer;
+    margin: 0;
+}
+
+.loginformoptions a {
+    color: #8491A0;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.loginformoptions a:hover {
+    color: #4DC7B7;
+}
+
+/* Login button */
+
+.loginformbutton {
+    width: 100%;
+    height: 48px;
+    background-color: #4DC7B7;
+    color: #080C12;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: background-color 0.3s ease,
+                transform 0.2s ease;
+}
+
+.loginformbutton svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.3s ease;
+}
+
+.loginformbutton:hover {
+    background-color: #65D6C7;
+}
+
+.loginformbutton:hover svg {
+    transform: translateX(-4px);
+}
+
+.loginformbutton:active {
+    transform: scale(0.98);
+}
+
+.loginformbutton:focus-visible,
+.loginformoptions a:focus-visible {
+    outline: 2px solid #4DC7B7;
+    outline-offset: 4px;
+}
+
+/* Footer */
+
+.loginformfooter {
+    width: 100%;
+    text-align: center;
+    margin-top: 60px;
+}
+
+.loginformfooter p {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 9px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: #525D69;
+    margin: 0;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .loginform {
+        padding: 30px 20px;
+    }
+
+    .loginformheader {
+        margin-bottom: 30px;
+    }
+
+    .loginformsvg {
+        width: 48px;
+        height: 48px;
+    }
+
+    .loginformtext h4 {
+        font-size: 25px;
+    }
+
+    .loginformtext h3 {
+        font-size: 10px;
+        letter-spacing: 3px;
+    }
+
+    .loginformbody {
+        max-width: 320px;
+    }
+
+    .loginformfooter {
+        margin-top: 40px;
+    }
+}
+@media screen and (max-width: 768px) {
+
+    .login {
+        width: 100%;
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .loginlogo {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        flex: none;
+    }
+
+    .loginlogoimage {
+        width: 100%;
+        height: 180px;
+        flex: none;
+    }
+
+    .loginlogofooter {
+        width: 100%;
+    }
+
+    .loginline {
+        display: none;
+    }
+
+    .loginform {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        flex: 1;
+        padding: 25px;
+    }
+
+    .loginformheader {
+        margin-bottom: 30px;
+    }
+
+    .loginformbody {
+        width: 100%;
+        max-width: 380px;
+    }
+
+    .loginforminput input {
+        font-size: 16px;
+    }
+
+    .loginformfooter {
+        margin-top: 35px;
+    }
+}
