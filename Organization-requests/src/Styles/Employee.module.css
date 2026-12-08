@@ -10,7 +10,6 @@
   direction: rtl;
   font-family: var(--font-persian, "IRANYekan", sans-serif);
 }
-
 .employeemain {
   flex: 1;
   min-width: 0;
@@ -18,7 +17,6 @@
   background: url(../assets/2277.webp);
   background-size: cover;
 }
-
 .header {
   min-height: 72px;
   display: flex;
