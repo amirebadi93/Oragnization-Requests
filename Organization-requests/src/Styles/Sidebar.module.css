@@ -104,7 +104,10 @@
     height: 20px;
     flex-shrink: 0;
 }
-
+.sidebarlink{
+    transform: transition 0.4s ease;
+    
+}
 .sidebarlink:hover {
     background-color: #192634;
     color: #F1F4F9;

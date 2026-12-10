@@ -14,10 +14,8 @@ function Dashboard({ requests }) {
         <div className={Styles.card}><p>در انتظار بررسی</p><h2>{requests.filter((r) => r.status === "در انتظار بررسی").length.toLocaleString("fa-IR")}</h2></div>
       </div>
       <div className={Styles.card}>
-        <h2>ثبت درخواست جدید</h2>
         <div className={Styles.actions}>
-          <Link className={Styles.primarybutton} to="/Home/leave-request?type=hourly">مرخصی ساعتی</Link>
-          <Link className={Styles.secondarybutton} to="/Home/leave-request?type=daily">مرخصی روزانه</Link>
+          <Link className={Styles.primarybutton} to="/Home/leave-request?type=hourly">ثبت درخواست جدید</Link>
         </div>
       </div>
     </section>
