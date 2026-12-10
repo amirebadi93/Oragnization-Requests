@@ -1,0 +1,118 @@
+import http from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+const dbPath=resolve(process.env.HR_DB_PATH || 'server/data/hr.sqlite');
+mkdirSync(dirname(dbPath),{recursive:true});
+const db=new DatabaseSync(dbPath);
+db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000');
+const one=(sql,...args)=>db.prepare(sql).get(...args);
+const all=(sql,...args)=>db.prepare(sql).all(...args);
+const run=(sql,...args)=>db.prepare(sql).run(...args);
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const passwordHash=p=>{const salt=randomBytes(16).toString('hex');return salt+':'+scryptSync(p,salt,64).toString('hex')};
+const verify=(p,h)=>{const [s,v]=h.split(':');return timingSafeEqual(Buffer.from(v,'hex'),scryptSync(p,s,64))};
+const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
+const str=(v,max=150)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max)fail(400,'اطلاعات نامعتبر است');return v.trim()};
+const int=v=>{if(!Number.isSafeInteger(Number(v))||Number(v)<1)fail(400,'شناسه نامعتبر');return Number(v)};
+const password=p=>{if(typeof p!=='string'||p.length<12||p.length>128)fail(400,'رمز عبور باید ۱۲ تا ۱۲۸ کاراکتر باشد');return p};
+const email=v=>{v=str(v,254);if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))fail(400,'ایمیل نامعتبر');return v};
+const selectUser="SELECT u.id,u.punch_id,u.first_name,u.last_name,u.email,u.username,u.department_id,u.role_id,u.active,u.must_change_password,r.name AS role,r.kind,d.name AS department,u.first_name||' '||u.last_name AS name,r.name AS position FROM users u JOIN roles r ON r.id=u.role_id LEFT JOIN departments d ON d.id=u.department_id";
+const user=id=>one(selectUser+' WHERE u.id=?',id);
+const hr=u=>['admin','hr_manager','hr_client'].includes(u.kind);
+const manager=u=>['admin','hr_manager'].includes(u.kind);
+const audit=(u,action,target)=>run('INSERT INTO audit_log(actor_id,action,target) VALUES (?,?,?)',u?.id??null,action,String(target));
+const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){db.exec('ROLLBACK');throw e}};
+const bootstrap=process.env.HR_BOOTSTRAP_PASSWORD;
+if(!one('SELECT id FROM users LIMIT 1')){
+ if(!bootstrap||!process.env.HR_BOOTSTRAP_EMAIL)throw new Error('Set HR_BOOTSTRAP_PASSWORD and HR_BOOTSTRAP_EMAIL for first run');
+ run('INSERT INTO users(punch_id,first_name,last_name,email,username,password_hash,role_id) VALUES (?,?,?,?,?,?,(SELECT id FROM roles WHERE kind=? LIMIT 1))','SYSTEM-ADMIN','System','Administrator',email(process.env.HR_BOOTSTRAP_EMAIL),process.env.HR_BOOTSTRAP_USERNAME||'admin',passwordHash(password(bootstrap)),'admin');
+}
+const production=process.env.NODE_ENV==='production';
+if(production&&!process.env.HR_ORIGIN)throw new Error('HR_ORIGIN required in production');
+const origin=process.env.HR_ORIGIN||'http://localhost:5173';
+const cookie=(token,age)=>'hr_session='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+age+(production?'; Secure':'');
+const tokenFrom=req=>req.headers.cookie?.match(/(?:^|;\s*)hr_session=([a-f0-9]{64})(?:;|$)/)?.[1];
+const loginAttempts=new Map();
+async function body(req){let s='';for await(const chunk of req){s+=chunk;if(Buffer.byteLength(s)>32768)fail(413,'Request too large')}try{return JSON.parse(s||'{}')}catch{fail(400,'Invalid JSON')}}
+function response(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
+const date=v=>{v=str(v,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)fail(400,'تاریخ نامعتبر');return v};
+const time=v=>{v=str(v,5);if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))fail(400,'ساعت نامعتبر');return v};
+function roleAllowed(actor,target){return actor.kind==='admin'||(actor.kind==='hr_manager'&&target!=='admin'&&target!=='hr_manager')||(actor.kind==='hr_client'&&target==='employee')}
+function accountData(b,a){const role=one('SELECT * FROM roles WHERE id=?',int(b.role_id));if(!role||!roleAllowed(a,role.kind))fail(403,'دسترسی غیرمجاز');const dep=int(b.department_id);if(!one('SELECT id FROM departments WHERE id=?',dep))fail(400,'واحد نامعتبر');return [str(b.punch_id,64),str(b.first_name),str(b.last_name),email(b.email),str(b.username,80),dep,role.id]}
+const server=http.createServer(async(req,res)=>{
+try{
+ const path=new URL(req.url,'http://localhost').pathname, method=req.method;
+ if(!path.startsWith('/api/'))fail(404,'Not found');
+ if(!['GET','HEAD'].includes(method)&&req.headers.origin!==origin)fail(403,'Invalid origin');
+ const b=method==='GET'?{}:await body(req);
+ if(path==='/api/login'&&method==='POST'){
+  const key=req.socket.remoteAddress||'unknown';let rate=loginAttempts.get(key);if(!rate||rate.until<Date.now()){rate={count:0,until:Date.now()+60000};loginAttempts.set(key,rate)}if(++rate.count>12)fail(429,'Try again later');
+  const row=one('SELECT * FROM users WHERE username=? AND active=1',str(b.username,80));
+  if(typeof b.password!=='string'||b.password.length>128||!row||!verify(b.password,row.password_hash))fail(401,'نام کاربری یا رمز عبور اشتباه است');
+  const token=randomBytes(32).toString('hex');run('DELETE FROM sessions WHERE expires_at<=?',Date.now());run('INSERT INTO sessions VALUES (?,?,?)',hash(token),row.id,Date.now()+8*3600000);
+  res.setHeader('Set-Cookie',cookie(token,28800));return response(res,200,user(row.id));
+ }
+ const token=tokenFrom(req), session=token&&one('SELECT * FROM sessions WHERE token_hash=? AND expires_at>?',hash(token),Date.now());
+ const a=session&&user(session.user_id);if(!a?.active)fail(401,'لطفا وارد شوید');
+ if(path==='/api/me'&&method==='GET')return response(res,200,a);
+ if(path==='/api/logout'&&method==='POST'){run('DELETE FROM sessions WHERE token_hash=?',hash(token));res.setHeader('Set-Cookie',cookie('',0));return response(res,200,{ok:true})}
+ if(path==='/api/password'&&method==='POST'){const row=one('SELECT password_hash FROM users WHERE id=?',a.id);if(typeof b.current!=='string'||b.current.length>128||!verify(b.current,row.password_hash))fail(400,'رمز فعلی اشتباه است');tx(()=>{run('UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?',passwordHash(password(b.password)),a.id);run('DELETE FROM sessions WHERE user_id=? AND token_hash<>?',a.id,hash(token));audit(a,'password.change',a.id)});return response(res,200,user(a.id))}
+ if(a.must_change_password)fail(403,'ابتدا رمز عبور را تغییر دهید');
+ if(path==='/api/profile'&&method==='PATCH'){run('UPDATE users SET first_name=?,last_name=? WHERE id=?',str(b.first_name),str(b.last_name),a.id);audit(a,'profile.update',a.id);return response(res,200,user(a.id))}
+ if(path==='/api/requests'&&method==='GET')return response(res,200,all('SELECT * FROM requests WHERE user_id=? ORDER BY created_at DESC,id DESC',a.id));
+ if(path==='/api/requests'&&method==='POST'){
+  const dep=one('SELECT * FROM departments WHERE id=?',a.department_id??0);const head=dep?.head_user_id&&user(dep.head_user_id);if(!head?.active||!['head','admin','hr_manager','hr_client'].includes(head.kind))fail(409,'مدیر واحد تعیین نشده است');
+  if(head.id===a.id)fail(409,'برای درخواست مدیر واحد باید تاییدکننده دیگری تعیین شود');
+  const type=b.type;if(!['daily','hourly'].includes(type))fail(400,'نوع درخواست نامعتبر');
+  const start=date(b.date),end=type==='daily'?date(b.enddate):start;if(end<start)fail(400,'تاریخ پایان نامعتبر');
+  const st=type==='hourly'?time(b.starttime):null,et=type==='hourly'?time(b.endtime):null;if(st&&et<=st)fail(400,'ساعت پایان نامعتبر');
+  const days=type==='daily'?int(b.days):null;if(days&&days>Math.round((Date.parse(end)-Date.parse(start))/86400000)+1)fail(400,'تعداد روز نامعتبر');
+  const lt=type==='daily'?str(b.leavetype):'استحقاقی';if(!['استحقاقی','استعلاجی','بدون حقوق'].includes(lt))fail(400,'نوع مرخصی نامعتبر');
+  const id=run('INSERT INTO requests(user_id,department_id,head_user_id,employee_name,type,date,enddate,starttime,endtime,days,leavetype,replacement) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',a.id,dep.id,head.id,a.name,type,start,end,st,et,days,lt,str(b.replacement)).lastInsertRowid;return response(res,201,one('SELECT * FROM requests WHERE id=?',Number(id)));
+ }
+ if(path==='/api/review'&&method==='GET'){
+  if(!hr(a)&&a.kind!=='head')fail(403,'دسترسی غیرمجاز');
+  const sql='SELECT q.*,d.name AS department FROM requests q JOIN departments d ON d.id=q.department_id';
+  return response(res,200,hr(a)?all(sql+' ORDER BY q.created_at DESC,q.id DESC'):all(sql+' WHERE q.head_user_id=? ORDER BY q.created_at DESC,q.id DESC',a.id));
+ }
+ const decision=path.match(/^\/api\/review\/(\d+)$/);
+ if(decision&&method==='POST'){
+  const id=int(decision[1]);if(!['approve','reject'].includes(b.decision))fail(400,'تصمیم نامعتبر');
+  const out=tx(()=>{const q=one('SELECT * FROM requests WHERE id=?',id);if(!q)fail(404,'درخواست یافت نشد');
+   const stage=q.status==='pending_head'?'head':q.status==='pending_hr'?'hr':null;
+   if(!stage)fail(409,'درخواست قبلا بررسی شده');
+   if(stage==='head'&&(q.head_user_id!==a.id||q.user_id===a.id))fail(403,'فقط مدیر تعیین شده');
+   if(stage==='hr'&&!hr(a))fail(403,'فقط منابع انسانی');
+   const next=b.decision==='reject'?'rejected':stage==='head'?'pending_hr':'approved';
+   run('UPDATE requests SET status=? WHERE id=?',next,id);run('INSERT INTO request_actions(request_id,actor_id,stage,decision,self_approval,note) VALUES (?,?,?,?,?,?)',id,a.id,stage,b.decision,Number(q.user_id===a.id),typeof b.note==='string'?b.note.slice(0,1000):'');return one('SELECT * FROM requests WHERE id=?',id)});
+  return response(res,200,out);
+ }
+ if(path==='/api/admin/meta'&&method==='GET'&&hr(a))return response(res,200,{departments:all('SELECT * FROM departments ORDER BY name'),roles:all('SELECT * FROM roles ORDER BY name')});
+ if(path==='/api/admin/users'&&method==='GET'&&hr(a))return response(res,200,all(selectUser+' ORDER BY u.last_name,u.first_name'));
+ if(path==='/api/admin/users'&&method==='POST'&&hr(a)){
+  const [p,f,l,e,u,d,r]=accountData(b,a);const id=tx(()=>{const x=run('INSERT INTO users(punch_id,first_name,last_name,email,username,department_id,role_id,password_hash) VALUES (?,?,?,?,?,?,?,?)',p,f,l,e,u,d,r,passwordHash(password(b.password))).lastInsertRowid;audit(a,'user.create',x);return Number(x)});return response(res,201,user(id));
+ }
+ const target=path.match(/^\/api\/admin\/users\/(\d+)$/);
+ if(target&&hr(a)&&['PATCH','DELETE'].includes(method)){
+  const id=int(target[1]),u=user(id);if(!u||id===a.id||!roleAllowed(a,u.kind))fail(403,'دسترسی غیرمجاز');
+  if(u.kind==='admin'&&one("SELECT count(*) AS n FROM users u JOIN roles r ON r.id=u.role_id WHERE u.active=1 AND r.kind='admin'").n<=1)fail(409,'آخرین مدیر سیستم');
+  tx(()=>{if(method==='DELETE'){
+   if(one("SELECT id FROM requests WHERE head_user_id=? AND status='pending_head'",id))fail(409,'درخواست‌های در انتظار مدیر را تعیین تکلیف کنید');
+   run('UPDATE departments SET head_user_id=NULL WHERE head_user_id=?',id);run('UPDATE users SET active=0 WHERE id=?',id);
+  }else{const [p,f,l,e,n,d,r]=accountData(b,a);if(p!==u.punch_id)fail(409,'شناسه تردد پس از ایجاد ثابت است');
+   if(one('SELECT id FROM departments WHERE head_user_id=? AND id<>?',id,d))fail(409,'ابتدا مدیر واحد را تغییر دهید');
+   run('UPDATE users SET first_name=?,last_name=?,email=?,username=?,department_id=?,role_id=? WHERE id=?',f,l,e,n,d,r,id);
+   if(b.password)run('UPDATE users SET password_hash=?,must_change_password=1 WHERE id=?',passwordHash(password(b.password)),id);
+  }run('DELETE FROM sessions WHERE user_id=?',id);audit(a,method==='DELETE'?'user.deactivate':'user.update',id)});return response(res,200,user(id))
+ }
+ if(path==='/api/admin/departments'&&method==='POST'&&manager(a)){const id=run('INSERT INTO departments(name) VALUES (?)',str(b.name)).lastInsertRowid;audit(a,'department.create',id);return response(res,201,{id:Number(id)})}
+ const dept=path.match(/^\/api\/admin\/departments\/(\d+)$/);
+ if(dept&&method==='PATCH'&&manager(a)){const id=int(dept[1]);const h=user(int(b.head_user_id));if(!h?.active||h.department_id!==id||!['head','admin','hr_manager','hr_client'].includes(h.kind))fail(400,'مدیر باید عضو فعال همین واحد باشد');run('UPDATE departments SET head_user_id=? WHERE id=?',h.id,id);audit(a,'department.head',id);return response(res,200,{ok:true})}
+ if(path==='/api/admin/roles'&&method==='POST'&&manager(a)){if(!['employee','head','hr_client','hr_manager','admin'].includes(b.kind)||!roleAllowed(a,b.kind))fail(403,'دسترسی غیرمجاز');const id=run('INSERT INTO roles(name,kind) VALUES (?,?)',str(b.name),b.kind).lastInsertRowid;audit(a,'role.create',id);return response(res,201,{id:Number(id)})}
+ fail(404,'Not found');
+}catch(e){if(!e.status&&!String(e.code).includes('CONSTRAINT')&&!String(e.message).includes('UNIQUE constraint'))console.error(e.message);response(res,e.status||(/constraint/i.test(e.message)?409:500),e.status?{error:e.message}:{error:/constraint/i.test(e.message)?'اطلاعات تکراری یا نامعتبر است':'خطای سرور'})}
+});
+server.listen(Number(process.env.HR_PORT||3001),'127.0.0.1',()=>console.log('HR API listening on loopback'));

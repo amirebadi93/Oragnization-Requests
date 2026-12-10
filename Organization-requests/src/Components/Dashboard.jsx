@@ -11,7 +11,7 @@ function Dashboard({ requests }) {
       </div>
       <div className={Styles.cards}>
         <div className={Styles.card}><p>درخواست‌های من</p><h2>{requests.length.toLocaleString("fa-IR")}</h2></div>
-        <div className={Styles.card}><p>در انتظار بررسی</p><h2>{requests.filter((r) => r.status === "در انتظار بررسی").length.toLocaleString("fa-IR")}</h2></div>
+        <div className={Styles.card}><p>در انتظار بررسی</p><h2>{requests.filter((r) => r.status.startsWith("در انتظار")).length.toLocaleString("fa-IR")}</h2></div>
       </div>
       <div className={Styles.card}>
         <h2>ثبت درخواست جدید</h2>

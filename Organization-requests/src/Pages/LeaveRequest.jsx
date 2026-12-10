@@ -1,12 +1,14 @@
+import {useState} from 'react';
 import { useNavigate, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
 
-function LeaveRequest({ onAdd }) {
+function LeaveRequest({ onAdd, employee }) {
+ const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const type = params.get("type") === "daily" ? "daily" : "hourly";
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = Object.fromEntries(new FormData(form));
@@ -17,17 +19,13 @@ function LeaveRequest({ onAdd }) {
       form.elements.endtime.reportValidity();
       return;
     }
-    onAdd({ ...data, type });
-    navigate("/Home/my-requests");
+    setBusy(true); setError(""); try { await onAdd({ ...data, type }); navigate("/Home/my-requests"); } catch(e) {setError(e.message)} finally {setBusy(false)}
   }
 
   return (
     <section className={Styles.page}>
       <h1>ثبت درخواست مرخصی</h1>
-      <p className={Styles.notice}>
-        نسخه آزمایشی؛ اطلاعات فقط تا زمان بازخوانی یا خروج از این صفحه اصلی
-        نگهداری می‌شوند.
-      </p>
+      <p className={Styles.notice}>درخواست پس از ثبت برای مدیر واحد ارسال می‌شود. تاریخ‌ها فعلا میلادی هستند.</p>{error&&<p role="alert">{error}</p>}
       <div className={Styles.card}>
         <div className={Styles.actions}>
           <button
@@ -54,17 +52,17 @@ function LeaveRequest({ onAdd }) {
         <form key={type} className={Styles.requestform} onSubmit={handleSubmit}>
           <label>
             نام و نام خانوادگی
-            <input name="name" required />
+            <input value={employee.name} readOnly />
           </label>
           <label>
             سمت سازمانی
-            <input name="position" required />
+            <input value={employee.position} readOnly />
           </label>
           {type === "hourly" ? (
             <>
               <label>
-                تاریخ مرخصی (شمسی)
-                <input name="date" placeholder="۱۴۰۵/۰۹/۱۵" required />
+                تاریخ مرخصی (میلادی)
+                <input name="date" type="date" required />
               </label>
               <label>
                 از ساعت
@@ -90,12 +88,12 @@ function LeaveRequest({ onAdd }) {
           ) : (
             <>
               <label>
-                از تاریخ (شمسی)
+                از تاریخ (میلادی)
                 <input name="date" placeholder="۱۴۰۵/۰۹/۱۵" required />
               </label>
               <label>
-                تا تاریخ (شمسی)
-                <input name="enddate" placeholder="۱۴۰۵/۰۹/۱۶" required />
+                تا تاریخ (میلادی)
+                <input name="enddate" type="date" required />
               </label>
               <label>
                 تعداد روز
@@ -115,8 +113,8 @@ function LeaveRequest({ onAdd }) {
             نام همکار جانشین
             <input name="replacement" required />
           </label>
-          <button className={Styles.primarybutton} type="submit">
-            ثبت آزمایشی درخواست
+          <button className={Styles.primarybutton} type="submit" disabled={busy}>
+            ثبت درخواست
           </button>
         </form>
       </div>

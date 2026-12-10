@@ -1,15 +1,2 @@
-import { Navigate, Route, Routes } from "react-router";
-import Employee from "../Pages/Employee";
-import Login from "../Pages/Login";
-
-function Router() {
-  return (
-    <Routes>
-      <Route path="/" element={<Login />} />
-      <Route path="/Home/*" element={<Employee />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  );
-}
-
-export default Router;
+import {useEffect,useState} from 'react';import {Navigate,Route,Routes} from 'react-router';import Employee from '../Pages/Employee';import Login from '../Pages/Login';import Admin from '../Pages/Admin';import AccountSecurity from '../Pages/AccountSecurity';import {api} from '../api';
+export default function Router(){const [employee,setEmployee]=useState(undefined);useEffect(()=>{api('/me').then(setEmployee).catch(()=>setEmployee(null))},[]);async function logout(){try{await api('/logout','POST',{});setEmployee(null)}catch(e){alert(e.message)}}if(employee===undefined)return <p>در حال بارگذاری...</p>;if(employee?.must_change_password)return <AccountSecurity onChange={setEmployee} onLogout={logout}/>;const privileged=employee&&employee.kind!=='employee';return <Routes><Route path="/" element={employee?<Navigate to={privileged?'/Admin':'/Home'} replace/>:<Login onLogin={setEmployee}/>}/><Route path="/Home/*" element={employee?<Employee employee={employee} onEmployeeChange={setEmployee} onLogout={logout}/>:<Navigate to="/" replace/>}/><Route path="/Admin/*" element={privileged?<Admin employee={employee} onLogout={logout}/>:<Navigate to="/" replace/>}/><Route path="/forgot-password" element={<main dir="rtl"><p>برای بازیابی رمز عبور با منابع انسانی تماس بگیرید. ارسال ایمیل هنوز فعال نیست.</p><a href="/">بازگشت</a></main>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>}
