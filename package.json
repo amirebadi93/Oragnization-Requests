@@ -1,6 +1,8 @@
 {
   "dependencies": {
     "react": "^19.3.1",
+    "react-date-object": "^2.1.9",
+    "react-multi-date-picker": "^4.5.2",
     "react-router": "^8.5.3",
     "styles": "^0.2.1",
     "vite": "^8.4.1"

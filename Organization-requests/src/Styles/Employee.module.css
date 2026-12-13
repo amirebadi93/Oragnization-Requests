@@ -158,40 +158,39 @@
 }
 
 .requestform label::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: 100%;
-    height: 1px;
-    background-color: #293848;
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 100%;
+  height: 1px;
+  background-color: #293848;
 }
 
 .requestform label::before {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: 0;
-    height: 2px;
-    background-color: #4DC7B7;
-    transition: width 0.35s ease;
-    z-index: 1;
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 0;
+  height: 2px;
+  background-color: #4dc7b7;
+  transition: width 0.35s ease;
+  z-index: 1;
 }
 
 .requestform label:focus-within::before {
-    width: 100%;
+  width: 100%;
 }
 
 .requestform label:focus-within::after {
-  background-color: #4DC7B7;
+  background-color: #4dc7b7;
 }
 .requestform button {
   grid-column: 1 / -1;
   justify-self: start;
 }
 .employee :is(button, a, select):focus-visible {
-  outline: 2px solid #4dc7b7;
   outline-offset: 2px;
 }
 .tablewrap {
@@ -213,7 +212,82 @@
   color: #a0adbf;
   font-weight: 400;
 }
+.datefield {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
+.dateinputwrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.datepickercontainer {
+  width: 100%;
+}
+
+.datepickerinput {
+  width: 100% !important;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background-color: transparent;
+  color: #f1f4f9;
+  padding: 10px 44px 10px 10px !important;
+  font: inherit;
+  border-radius: 10px;
+}
+
+.datepickerinput::placeholder {
+  color: #a0adbf;
+}
+
+.calendarbutton {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: #4dc7b7;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.calendarbutton svg {
+  width: 18px;
+  height: 18px;
+}
+
+.calendarbutton:hover {
+  background: #4dc7b714;
+}
+
+.calendarbutton:active {
+  scale: 0.96;
+}
+
+:global(.rmdp-wrapper),
+:global(.rmdp-calendar),
+:global(.rmdp-header),
+:global(.rmdp-day-picker) {
+  font-family: var(--font-persian, "IRANYekan", sans-serif);
+}
+
+:global(.rmdp-container) {
+  width: 100%;
+}
 @media (max-width: 1024px) {
   .employeemain {
     padding: 0 24px 24px;
@@ -273,6 +347,24 @@
   }
 }
 
-.primarybutton, .secondarybutton { transition: background-color .3s ease, color .3s ease, scale .15s ease; }
-.primarybutton:not(:disabled):active, .secondarybutton:not(:disabled):active { scale: .96; }
-@media (prefers-reduced-motion: reduce) { .primarybutton, .secondarybutton { transition: none; } .primarybutton:not(:disabled):active, .secondarybutton:not(:disabled):active { scale: 1; } }
+.primarybutton,
+.secondarybutton {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    scale 0.15s ease;
+}
+.primarybutton:not(:disabled):active,
+.secondarybutton:not(:disabled):active {
+  scale: 0.96;
+}
+@media (prefers-reduced-motion: reduce) {
+  .primarybutton,
+  .secondarybutton {
+    transition: none;
+  }
+  .primarybutton:not(:disabled):active,
+  .secondarybutton:not(:disabled):active {
+    scale: 1;
+  }
+}
