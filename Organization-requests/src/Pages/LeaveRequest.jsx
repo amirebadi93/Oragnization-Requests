@@ -1,3 +1,4 @@
+import { jalaliToISO } from '../jalali';
 import {useState} from 'react';
 import { useNavigate, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
@@ -19,13 +20,13 @@ function LeaveRequest({ onAdd, employee }) {
       form.elements.endtime.reportValidity();
       return;
     }
-    setBusy(true); setError(""); try { await onAdd({ ...data, type }); navigate("/Home/my-requests"); } catch(e) {setError(e.message)} finally {setBusy(false)}
+    setBusy(true); setError(""); try { const date = jalaliToISO(data.date); const enddate = type === 'daily' ? jalaliToISO(data.enddate) : date; await onAdd({ ...data, date, enddate, type }); navigate("/Home/my-requests"); } catch(e) {setError(e.message)} finally {setBusy(false)}
   }
 
   return (
     <section className={Styles.page}>
       <h1>ثبت درخواست مرخصی</h1>
-      <p className={Styles.notice}>درخواست پس از ثبت برای مدیر واحد ارسال می‌شود. تاریخ‌ها فعلا میلادی هستند.</p>{error&&<p role="alert">{error}</p>}
+      <p className={Styles.notice}>درخواست پس از ثبت برای مدیر واحد ارسال می‌شود. تاریخ‌ها را به شمسی وارد کنید.</p>{error&&<p role="alert">{error}</p>}
       <div className={Styles.card}>
         <div className={Styles.actions}>
           <button
@@ -61,8 +62,8 @@ function LeaveRequest({ onAdd, employee }) {
           {type === "hourly" ? (
             <>
               <label>
-                تاریخ مرخصی (میلادی)
-                <input name="date" type="date" required />
+                تاریخ مرخصی (شمسی)
+                <input name="date" type="text" inputMode="text" dir="ltr" placeholder="۱۴۰۵/۰۹/۲۲" maxLength={10} required />
               </label>
               <label>
                 از ساعت
@@ -88,12 +89,12 @@ function LeaveRequest({ onAdd, employee }) {
           ) : (
             <>
               <label>
-                از تاریخ (میلادی)
-                <input name="date" placeholder="۱۴۰۵/۰۹/۱۵" required />
+                از تاریخ (شمسی)
+                <input name="date" type="text" inputMode="text" dir="ltr" placeholder="۱۴۰۵/۰۹/۲۲" maxLength={10} required />
               </label>
               <label>
-                تا تاریخ (میلادی)
-                <input name="enddate" type="date" required />
+                تا تاریخ (شمسی)
+                <input name="enddate" type="text" inputMode="text" dir="ltr" placeholder="۱۴۰۵/۰۹/۲۲" maxLength={10} required />
               </label>
               <label>
                 تعداد روز

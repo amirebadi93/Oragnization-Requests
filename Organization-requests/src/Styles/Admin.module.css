@@ -137,3 +137,9 @@
     background: white;
   }
 }
+
+.shell { color-scheme: light; }
+.shell button { transition: scale .15s ease, background-color .2s ease; }
+.shell button:active { transform: none; }
+.shell input, .shell select { background: white; color: #14243a; }
+@media (prefers-reduced-motion: reduce) { .shell button { transition: none; } }

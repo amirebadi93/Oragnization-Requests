@@ -164,3 +164,7 @@
 @media (prefers-reduced-motion: reduce) {
     .sidebarlink, .sidebarlogout { transition: none; }
 }
+
+.sidebarlink, .sidebarlogout, .sidebarclose { transition: background-color .2s ease, color .2s ease, scale .15s ease; }
+.sidebarlink:active, .sidebarlogout:not(:disabled):active, .sidebarclose:active { scale: .96; }
+@media (prefers-reduced-motion: reduce) { .sidebarlink, .sidebarlogout, .sidebarclose { transition: none; } .sidebarlink:active, .sidebarlogout:active, .sidebarclose:active { scale: 1; } }
