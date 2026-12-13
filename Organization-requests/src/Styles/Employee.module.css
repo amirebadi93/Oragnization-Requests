@@ -368,3 +368,5 @@
     scale: 1;
   }
 }
+
+.balanceCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.balanceCards h2{font-size:clamp(16px,1.5vw,25px);color:#4dc7b7;line-height:1.6}.balanceCards>div{background:#101820aa;min-width:0}.balanceCards>div:first-child{border-color:#37636a;background:#17343b55}@media(max-width:1000px){.balanceCards{grid-template-columns:1fr}}

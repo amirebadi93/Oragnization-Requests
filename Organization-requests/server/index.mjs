@@ -95,6 +95,15 @@ try{
   const sql='SELECT q.*,d.name AS department,c.minutes AS leave_minutes FROM requests q JOIN departments d ON d.id=q.department_id LEFT JOIN request_leave_cost c ON c.request_id=q.id';
   return response(res,200,hr(a)?all(sql+' ORDER BY q.created_at DESC,q.id DESC'):all(sql+' WHERE q.head_user_id=? ORDER BY q.created_at DESC,q.id DESC',a.id));
  }
+ const detailPath=path.match(/^\/api\/review\/(\d+)\/details$/);
+ if(detailPath&&method==='GET'){
+  const q=one('SELECT q.*,d.name AS department,c.minutes AS leave_minutes FROM requests q JOIN departments d ON d.id=q.department_id LEFT JOIN request_leave_cost c ON c.request_id=q.id WHERE q.id=?',int(detailPath[1]));
+  if(!q||(!hr(a)&&!(a.kind==='head'&&q.head_user_id===a.id)))fail(404,'درخواست یافت نشد');
+  if(q.leave_minutes==null){try{q.leave_minutes=cost(q,holidayDates()).minutes}catch{}}
+  const actions=all("SELECT ra.stage,ra.decision,ra.note,ra.created_at,u.first_name||' '||u.last_name AS name,r.name AS position FROM request_actions ra JOIN users u ON u.id=ra.actor_id JOIN roles r ON r.id=u.role_id WHERE ra.request_id=? ORDER BY ra.id",q.id);
+  const balance=hr(a)?tx(()=>leave.summary(q.user_id)):null;
+  return response(res,200,{...q,actions,balance_minutes:balance?.configured?balance.balance_minutes:null,employee_position:user(q.user_id)?.position||''});
+ }
  const decision=path.match(/^\/api\/review\/(\d+)$/);
  if(decision&&method==='POST'){
   const id=int(decision[1]);if(!['approve','reject'].includes(b.decision))fail(400,'تصمیم نامعتبر');
