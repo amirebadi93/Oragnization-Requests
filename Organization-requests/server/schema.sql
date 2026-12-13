@@ -13,3 +13,10 @@ CREATE INDEX IF NOT EXISTS attendance_user_date ON attendance_events(user_id,occ
 CREATE INDEX IF NOT EXISTS attendance_badge_date ON attendance_events(punch_id,occurred_at);
 CREATE INDEX IF NOT EXISTS requests_status_date ON requests(status,created_at);
 CREATE INDEX IF NOT EXISTS requests_owner ON requests(user_id,created_at);
+
+-- Additive leave ledger migration. Existing requests are not rewritten.
+CREATE TABLE IF NOT EXISTS leave_accounts(user_id INTEGER PRIMARY KEY REFERENCES users(id), effective_date TEXT NOT NULL, opening_minutes INTEGER NOT NULL, actor_id INTEGER NOT NULL REFERENCES users(id), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS leave_transactions(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES leave_accounts(user_id), effective_date TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('accrual','carryover','deduction','adjustment')), minutes INTEGER NOT NULL, event_key TEXT NOT NULL UNIQUE, request_id INTEGER UNIQUE REFERENCES requests(id), actor_id INTEGER REFERENCES users(id), note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS leave_transactions_user_date ON leave_transactions(user_id,effective_date);
+CREATE TABLE IF NOT EXISTS holidays(date TEXT PRIMARY KEY, name TEXT NOT NULL, actor_id INTEGER NOT NULL REFERENCES users(id));
+CREATE TABLE IF NOT EXISTS request_leave_cost(request_id INTEGER PRIMARY KEY REFERENCES requests(id), minutes INTEGER NOT NULL CHECK(minutes>0), workdays INTEGER NOT NULL CHECK(workdays>0));

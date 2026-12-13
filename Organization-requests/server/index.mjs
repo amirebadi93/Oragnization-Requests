@@ -1,3 +1,4 @@
+import { ledger, cost, today } from './leave.mjs';
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -25,6 +26,9 @@ const hr=u=>['admin','hr_manager','hr_client'].includes(u.kind);
 const manager=u=>['admin','hr_manager'].includes(u.kind);
 const audit=(u,action,target)=>run('INSERT INTO audit_log(actor_id,action,target) VALUES (?,?,?)',u?.id??null,action,String(target));
 const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){db.exec('ROLLBACK');throw e}};
+const leave=ledger(db);
+const holidayDates=()=>all('SELECT date FROM holidays').map(x=>x.date);
+const minutesValue=v=>{if(typeof v!=='number'||!Number.isSafeInteger(v)||Math.abs(v)>525600)fail(400,'مقدار دقیقه نامعتبر');return v};
 const bootstrap=process.env.HR_BOOTSTRAP_PASSWORD;
 if(!one('SELECT id FROM users LIMIT 1')){
  if(!bootstrap||!process.env.HR_BOOTSTRAP_EMAIL)throw new Error('Set HR_BOOTSTRAP_PASSWORD and HR_BOOTSTRAP_EMAIL for first run');
@@ -62,6 +66,19 @@ try{
  if(path==='/api/password'&&method==='POST'){const row=one('SELECT password_hash FROM users WHERE id=?',a.id);if(typeof b.current!=='string'||b.current.length>128||!verify(b.current,row.password_hash))fail(400,'رمز فعلی اشتباه است');tx(()=>{run('UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?',passwordHash(password(b.password)),a.id);run('DELETE FROM sessions WHERE user_id=? AND token_hash<>?',a.id,hash(token));audit(a,'password.change',a.id)});return response(res,200,user(a.id))}
  if(a.must_change_password)fail(403,'ابتدا رمز عبور را تغییر دهید');
  if(path==='/api/profile'&&method==='PATCH'){run('UPDATE users SET first_name=?,last_name=? WHERE id=?',str(b.first_name),str(b.last_name),a.id);audit(a,'profile.update',a.id);return response(res,200,user(a.id))}
+ if(path==='/api/leave/balance'&&method==='GET')return response(res,200,tx(()=>leave.summary(a.id)));
+ if(path==='/api/leave/holidays'&&method==='GET')return response(res,200,all('SELECT date,name FROM holidays ORDER BY date'));
+ if(path==='/api/admin/leave/holidays'&&method==='POST'&&manager(a)){const d=date(b.date);if(d<today())fail(400,'تعطیلی گذشته قابل ثبت نیست');tx(()=>{run('INSERT INTO holidays(date,name,actor_id) VALUES (?,?,?)',d,str(b.name),a.id);audit(a,'holiday.create',d)});return response(res,201,{ok:true})}
+ const balancePath=path.match(/^\/api\/admin\/leave\/users\/(\d+)$/);
+ if(balancePath&&hr(a)){
+  const id=int(balancePath[1]),u=user(id);if(!u)fail(404,'پرسنل یافت نشد');
+  if(method==='GET')return response(res,200,tx(()=>leave.summary(id)));
+  if(method==='POST'&&manager(a)){
+   if(id===a.id&&a.kind!=='admin')fail(403,'تغییر مانده شخصی مجاز نیست');
+   const m=minutesValue(b.minutes),note=str(b.note,500);
+   const result=tx(()=>{if(!leave.account(id)){if(b.kind!=='opening')fail(409,'ابتدا مانده اولیه را ثبت کنید');run('INSERT INTO leave_accounts(user_id,effective_date,opening_minutes,actor_id) VALUES (?,?,?,?)',id,today(),m,a.id);audit(a,'leave.opening',id+':'+note)}else{if(b.kind!=='adjustment')fail(409,'مانده اولیه قبلا ثبت شده');if(!m)fail(400,'مقدار تغییر صفر است');leave.accrue(id);leave.add(id,today(),'adjustment',m,'adjust:'+randomBytes(16).toString('hex'),null,a.id,note);audit(a,'leave.adjust',id)}return leave.summary(id)});return response(res,200,result)
+  }
+ }
  if(path==='/api/requests'&&method==='GET')return response(res,200,all('SELECT * FROM requests WHERE user_id=? ORDER BY created_at DESC,id DESC',a.id));
  if(path==='/api/requests'&&method==='POST'){
   const dep=one('SELECT * FROM departments WHERE id=?',a.department_id??0);const head=dep?.head_user_id&&user(dep.head_user_id);if(!head?.active||!['head','admin','hr_manager','hr_client'].includes(head.kind))fail(409,'مدیر واحد تعیین نشده است');
@@ -69,13 +86,13 @@ try{
   const type=b.type;if(!['daily','hourly'].includes(type))fail(400,'نوع درخواست نامعتبر');
   const start=date(b.date),end=type==='daily'?date(b.enddate):start;if(end<start)fail(400,'تاریخ پایان نامعتبر');
   const st=type==='hourly'?time(b.starttime):null,et=type==='hourly'?time(b.endtime):null;if(st&&et<=st)fail(400,'ساعت پایان نامعتبر');
-  const days=type==='daily'?int(b.days):null;if(days&&days>Math.round((Date.parse(end)-Date.parse(start))/86400000)+1)fail(400,'تعداد روز نامعتبر');
+  const c=cost({type,date:start,enddate:end,starttime:st,endtime:et},holidayDates());const days=type==='daily'?c.workdays:null;
   const lt=type==='daily'?str(b.leavetype):'استحقاقی';if(!['استحقاقی','استعلاجی','بدون حقوق'].includes(lt))fail(400,'نوع مرخصی نامعتبر');
-  const id=run('INSERT INTO requests(user_id,department_id,head_user_id,employee_name,type,date,enddate,starttime,endtime,days,leavetype,replacement) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',a.id,dep.id,head.id,a.name,type,start,end,st,et,days,lt,str(b.replacement)).lastInsertRowid;return response(res,201,one('SELECT * FROM requests WHERE id=?',Number(id)));
+  const id=tx(()=>{const id=run('INSERT INTO requests(user_id,department_id,head_user_id,employee_name,type,date,enddate,starttime,endtime,days,leavetype,replacement) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',a.id,dep.id,head.id,a.name,type,start,end,st,et,days,lt,str(b.replacement)).lastInsertRowid;run('INSERT INTO request_leave_cost VALUES (?,?,?)',id,c.minutes,c.workdays);return id});return response(res,201,one('SELECT * FROM requests WHERE id=?',Number(id)));
  }
  if(path==='/api/review'&&method==='GET'){
   if(!hr(a)&&a.kind!=='head')fail(403,'دسترسی غیرمجاز');
-  const sql='SELECT q.*,d.name AS department FROM requests q JOIN departments d ON d.id=q.department_id';
+  const sql='SELECT q.*,d.name AS department,c.minutes AS leave_minutes FROM requests q JOIN departments d ON d.id=q.department_id LEFT JOIN request_leave_cost c ON c.request_id=q.id';
   return response(res,200,hr(a)?all(sql+' ORDER BY q.created_at DESC,q.id DESC'):all(sql+' WHERE q.head_user_id=? ORDER BY q.created_at DESC,q.id DESC',a.id));
  }
  const decision=path.match(/^\/api\/review\/(\d+)$/);
@@ -87,7 +104,7 @@ try{
    if(stage==='head'&&(q.head_user_id!==a.id||q.user_id===a.id))fail(403,'فقط مدیر تعیین شده');
    if(stage==='hr'&&!hr(a))fail(403,'فقط منابع انسانی');
    const next=b.decision==='reject'?'rejected':stage==='head'?'pending_hr':'approved';
-   run('UPDATE requests SET status=? WHERE id=?',next,id);run('INSERT INTO request_actions(request_id,actor_id,stage,decision,self_approval,note) VALUES (?,?,?,?,?,?)',id,a.id,stage,b.decision,Number(q.user_id===a.id),typeof b.note==='string'?b.note.slice(0,1000):'');return one('SELECT * FROM requests WHERE id=?',id)});
+   if(next==='approved')leave.deduct(q,a.id);run('UPDATE requests SET status=? WHERE id=?',next,id);run('INSERT INTO request_actions(request_id,actor_id,stage,decision,self_approval,note) VALUES (?,?,?,?,?,?)',id,a.id,stage,b.decision,Number(q.user_id===a.id),typeof b.note==='string'?b.note.slice(0,1000):'');return one('SELECT * FROM requests WHERE id=?',id)});
   return response(res,200,out);
  }
  if(path==='/api/admin/meta'&&method==='GET'&&hr(a))return response(res,200,{departments:all('SELECT * FROM departments ORDER BY name'),roles:all('SELECT * FROM roles ORDER BY name')});

@@ -164,10 +164,7 @@ function LeaveRequest({ onAdd, employee }) {
                 onChange={setDailyEndDate}
               />
 
-              <label>
-                تعداد روز
-                <input name="days" type="number" min="1" required />
-              </label>
+              <p className={Styles.notice}>مدت مرخصی بر اساس روزهای کاری و تعطیلات محاسبه می‌شود.</p>
 
               <label>
                 نوع مرخصی
