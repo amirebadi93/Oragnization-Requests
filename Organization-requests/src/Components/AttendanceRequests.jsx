@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Link,useSearchParams} from "react-router";
 import {api,statuses} from "../api";
 import {formatJalali,jalaliToISO} from "../jalali";
@@ -9,10 +9,12 @@ const titles={forgotten:"فراموشی ثبت ساعت کاری",mission:"مأ�
 const punchTitles={entry:"ورود",exit:"خروج",both:"ورود و خروج"};
 export default function AttendanceRequests({employee,review=false}){
  const [rows,setRows]=useState([]),[punch,setPunch]=useState("both"),[date,setDate]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[detail,setDetail]=useState(null),[note,setNote]=useState(""),[extension,setExtension]=useState(""),[filter,setFilter]=useState("all");
+ const detailsRef=useRef(null);
  const [params,setParams]=useSearchParams();
  const kind=params.get("kind")==="mission"?"mission":"forgotten";
  const endpoint=review?"/attendance/review":"/attendance/requests";
  useEffect(()=>{let alive=true;api(endpoint).then(r=>{if(alive)setRows(r)}).catch(e=>{if(alive)setError(e.message)});return()=>{alive=false}},[endpoint,employee.id]);
+ useEffect(()=>{if(detail?.id&&detailsRef.current){const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;detailsRef.current.scrollIntoView({behavior:reduced?"instant":"smooth",block:"start"});}},[detail?.id]);
  async function act(fn){setBusy(true);setError("");setMessage("");try{await fn()}catch(e){setError(e.message)}finally{setBusy(false)}}
  function submit(e){
   e.preventDefault();const form=e.currentTarget,fields=Object.fromEntries(new FormData(form));
@@ -48,14 +50,14 @@ export default function AttendanceRequests({employee,review=false}){
  <div className={S.tablewrap}><table className={S.table}><thead><tr>{["نام","نوع","تاریخ","ساعت","وضعیت","عملیات"].map(v=><th key={v}>{v}</th>)}</tr></thead><tbody>
  {rows.filter(r=>filter==="all"||r.status===filter).map(r=><tr key={r.id}><td>{r.employee_name}</td><td>{titles[r.kind]}</td><td>{formatJalali(r.date)}</td><td>{r.starttime||"—"} / {r.endtime||"—"}</td><td>{statuses[r.status]}</td><td><button className={btn} disabled={busy} onClick={()=>open(r.id)}>جزئیات</button></td></tr>)}
  </tbody></table></div></div>
- {detail&&review&&<div className={S.reviewPanel} role="region" aria-label="جزئیات درخواست">
+ {detail&&review&&<div ref={detailsRef} className={S.reviewPanel} role="region" aria-label="جزئیات درخواست">
  <header className={S.reviewHeader}><div><small>بررسی درخواست پرسنلی</small><h2>{titles[detail.kind]}</h2></div><span className={S.reviewStatus}>{statuses[detail.status]}</span><button type="button" className={S.reviewClose} disabled={busy} onClick={()=>setDetail(null)} aria-label="بستن جزئیات">×</button></header>
  <div className={S.reviewGrid}>{[["نام و نام خانوادگی",detail.employee_name],["سمت",detail.employee_position],["تاریخ",formatJalali(detail.date)],["نوع درخواست",detail.punch_type?punchTitles[detail.punch_type]:titles[detail.kind]],["ساعت شروع / ورود",detail.starttime||"—"],["ساعت پایان / خروج",detail.endtime||"—"],...(detail.location?[["مکان مأموریت",detail.location]]:[]),...(detail.status==="approved"?[["ساعت تأییدشده",(detail.approved_starttime||"—")+" / "+(detail.approved_endtime||"—")]]:[])].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
  <div className={S.reviewSection}><h3>شرح علت و توضیحات</h3><p>{detail.reason}</p></div>
  <div className={S.reviewColumns}><div className={S.reviewSection}><h3>ترددهای ثبت شده</h3>{detail.punches.length?detail.punches.map((p,i)=><div className={S.reviewLine} key={i}><strong dir="ltr">{p.occurred_at.slice(11,16)}</strong><span>{p.source}</span></div>):<p>بدون تردد</p>}</div><div className={S.reviewSection}><h3>سوابق بررسی</h3>{detail.actions.length?detail.actions.map(a=><div className={S.reviewHistory} key={a.id}><strong>{a.name} — {a.decision==="approve"?"تأیید":"رد"}</strong><small>{a.stage==="head"?"مدیر مستقیم":"منابع انسانی"}</small>{a.note&&<p>{a.note}</p>}</div>):<p>هنوز بررسی نشده است</p>}</div></div>
  {canDecide&&<div className={S.reviewSection}><h3>تصمیم شما</h3>{detail.kind==="mission"&&detail.status==="pending_hr"&&<label>پایان مأموریت تأییدشده<input type="time" value={extension} onChange={e=>setExtension(e.target.value)}/><small>برای تغییر ساعت، تردد واقعی و توضیحات الزامی است.</small></label>}<label>توضیحات بررسی<textarea value={note} maxLength={1000} placeholder="علت رد درخواست یا توضیحات تأیید" onChange={e=>setNote(e.target.value)}/></label><div className={S.reviewActions}><button type="button" className={S.reviewApprove} disabled={busy} onClick={()=>decide("approve")}>تأیید درخواست</button><button type="button" className={S.reviewReject} disabled={busy||!note.trim()} onClick={()=>decide("reject")}>رد درخواست</button></div></div>}
  <button className={btn} disabled={busy} onClick={()=>setDetail(null)}>بستن جزئیات</button></div>}
- {detail&&!review&&<div className={S.card+" "+S.attendanceDetails}><h2>جزئیات {titles[detail.kind]}</h2>
+ {detail&&!review&&<div ref={detailsRef} className={S.card+" "+S.attendanceDetails}><h2>جزئیات {titles[detail.kind]}</h2>
  <p>{detail.employee_name} — {detail.employee_position}</p><p>تاریخ: {formatJalali(detail.date)} — {statuses[detail.status]}</p>
  {detail.punch_type&&<p>نوع: {punchTitles[detail.punch_type]}</p>}
  <p>ساعت درخواستی: {detail.starttime||"—"} / {detail.endtime||"—"}</p>
