@@ -2,8 +2,8 @@ import LeavePrint from "../Components/LeavePrint";
 import AdminSidebar from "../Components/AdminSidebar";
 import RequestDetails from "../Components/RequestDetails";
 import AdminLeave from "../Components/AdminLeave";
-import { formatJalali, formatJalaliTimestamp } from "../jalali";
-import { useEffect, useState } from "react";
+import { formatJalali } from "../jalali";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api, statuses } from "../api";
 import S from "../Styles/Admin.module.css";
@@ -41,20 +41,29 @@ export default function Admin({ employee, onLogout }) {
     [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false),
     [print, setPrint] = useState(null);
-  async function load() {
-    setRequests(await api("/review"));
-    if (hr) {
-      const [u, m] = await Promise.all([
-        api("/admin/users"),
-        api("/admin/meta"),
-      ]);
-      setUsers(u);
-      setMeta(m);
-    }
-  }
+  const loadVersion = useRef(0);
+  const load = useCallback(async () => {
+    const version = ++loadVersion.current;
+    const [r, u, m] = await Promise.all([
+      api("/review"),
+      hr ? api("/admin/users") : Promise.resolve([]),
+      hr ? api("/admin/meta") : Promise.resolve({ departments: [], roles: [] }),
+    ]);
+    if (version !== loadVersion.current) return;
+    setRequests(r);
+    setUsers(u);
+    setMeta(m);
+  }, [hr]);
   useEffect(() => {
-    load().catch((e) => setErr(e.message));
-  }, [employee.id]);
+    let alive = true;
+    load().catch((e) => {
+      if (alive) setErr(e.message);
+    });
+    return () => {
+      alive = false;
+      loadVersion.current++;
+    };
+  }, [load, employee.id]);
   async function act(fn) {
     setBusy(true);
     setErr("");
