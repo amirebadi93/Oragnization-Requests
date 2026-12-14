@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
 import { jalaliToISO } from "../jalali";
 import JalaliDateInput from "../Components/JalaliDateInput";
@@ -100,6 +100,8 @@ function LeaveRequest({ onAdd, employee }) {
           >
             مرخصی روزانه
           </button>
+          <Link className={Styles.secondarybutton} to="/Home/attendance-requests?kind=forgotten">درخواست فراموشی تردد</Link>
+          <Link className={Styles.secondarybutton} to="/Home/attendance-requests?kind=mission">درخواست مأموریت</Link>
         </div>
 
         <form key={type} className={Styles.requestform} onSubmit={handleSubmit}>

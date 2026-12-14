@@ -399,3 +399,30 @@
 .attendanceForm select {background:#182432;}
 .attendanceDetails {white-space:pre-wrap; overflow-wrap:anywhere;}
 .attendanceDetails input,.attendanceDetails textarea,.attendanceDetails select {font:inherit; color:inherit; background:#182432; border:1px solid #53677d; padding:8px; border-radius:6px; max-width:100%;}
+
+.reviewPanel {width:min(100%,960px);margin:18px auto;padding:24px;display:grid;gap:18px;background:#111b26;border:1px solid #344757;border-radius:16px;color:#eef4fa;box-sizing:border-box;}
+.reviewHeader {display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid #344757;padding-bottom:16px;}
+.reviewHeader>div {flex:1;min-width:160px;}
+.reviewHeader h2 {margin:6px 0 0;font-size:20px;}
+.reviewPanel small {color:#b0becd;font-size:12px;}
+.reviewStatus {background:#233b43;color:#a6e4da;border-radius:20px;padding:8px 14px;font-size:12px;}
+.reviewClose {font-size:22px;background:transparent;color:#e0e9f2;border:1px solid #425568;border-radius:8px;padding:2px 12px;cursor:pointer;}
+.reviewGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.reviewGrid>div {background:#192735;padding:14px;border:1px solid #304354;border-radius:9px;display:grid;gap:8px;overflow-wrap:anywhere;}
+.reviewSection {border:1px solid #304354;background:#15212e;padding:16px;border-radius:10px;display:grid;gap:10px;min-width:0;overflow-wrap:anywhere;}
+.reviewSection h3 {margin:0;font-size:15px;color:#a6e4da;}
+.reviewSection p {margin:0;white-space:pre-wrap;line-height:1.9;}
+.reviewColumns {display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.reviewLine,.reviewHistory {border-bottom:1px solid #304354;padding:8px 0;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;}
+.reviewHistory {flex-direction:column;}
+.reviewSection label {display:grid;gap:8px;color:#d9e3ed;}
+.reviewSection textarea,.reviewSection input {box-sizing:border-box;width:100%;background:#0e1823;color:#f1f4f9;border:1px solid #53677d;border-radius:8px;padding:10px;font:inherit;}
+.reviewSection textarea {min-height:84px;resize:vertical;}
+.reviewActions {display:flex;gap:10px;flex-wrap:wrap;}
+.reviewActions button {border-radius:8px;padding:10px 20px;font:inherit;cursor:pointer;}
+.reviewActions .reviewApprove {background:#226b60;color:#fff;border:1px solid #4dc7b7;}
+.reviewActions .reviewReject {background:#43232b;color:#ffc2cb;border:1px solid #95515d;}
+.reviewActions button:disabled {opacity:.45;cursor:not-allowed;}
+.reviewPanel>button {justify-self:start;}
+@media(max-width:700px){.reviewPanel{padding:14px}.reviewGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.reviewColumns{grid-template-columns:1fr}}
+@media(max-width:420px){.reviewGrid{grid-template-columns:1fr}}

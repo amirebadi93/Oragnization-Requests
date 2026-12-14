@@ -18,6 +18,8 @@ function Dashboard({ requests }) {
         <div className={Styles.actions}>
           <Link className={Styles.primarybutton} to="/Home/leave-request?type=hourly">مرخصی ساعتی</Link>
           <Link className={Styles.secondarybutton} to="/Home/leave-request?type=daily">مرخصی روزانه</Link>
+          <Link className={Styles.secondarybutton} to="/Home/attendance-requests?kind=forgotten">درخواست فراموشی تردد</Link>
+          <Link className={Styles.secondarybutton} to="/Home/attendance-requests?kind=mission">درخواست مأموریت</Link>
         </div>
       </div>
     </section>
