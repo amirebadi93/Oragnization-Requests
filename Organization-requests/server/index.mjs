@@ -1,3 +1,4 @@
+import { attendanceRequests } from './attendance/requests.mjs';
 import { ledger, cost, today } from './leave.mjs';
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
@@ -27,6 +28,7 @@ const manager=u=>['admin','hr_manager'].includes(u.kind);
 const audit=(u,action,target)=>run('INSERT INTO audit_log(actor_id,action,target) VALUES (?,?,?)',u?.id??null,action,String(target));
 const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){db.exec('ROLLBACK');throw e}};
 const leave=ledger(db);
+const attendance=attendanceRequests(db);
 const holidayDates=()=>all('SELECT date FROM holidays').map(x=>x.date);
 const minutesValue=v=>{if(typeof v!=='number'||!Number.isSafeInteger(v)||Math.abs(v)>525600)fail(400,'مقدار دقیقه نامعتبر');return v};
 const bootstrap=process.env.HR_BOOTSTRAP_PASSWORD;
@@ -79,6 +81,12 @@ try{
    const result=tx(()=>{if(!leave.account(id)){if(b.kind!=='opening')fail(409,'ابتدا مانده اولیه را ثبت کنید');run('INSERT INTO leave_accounts(user_id,effective_date,opening_minutes,actor_id) VALUES (?,?,?,?)',id,today(),m,a.id);audit(a,'leave.opening',id+':'+note)}else{if(b.kind!=='adjustment')fail(409,'مانده اولیه قبلا ثبت شده');if(!m)fail(400,'مقدار تغییر صفر است');leave.accrue(id);leave.add(id,today(),'adjustment',m,'adjust:'+randomBytes(16).toString('hex'),null,a.id,note);audit(a,'leave.adjust',id)}return leave.summary(id)});return response(res,200,result)
   }
  }
+ if(path==='/api/attendance/requests'&&method==='GET')return response(res,200,attendance.list(a));
+ if(path==='/api/attendance/requests'&&method==='POST')return response(res,201,attendance.submit(a,b));
+ if(path==='/api/attendance/review'&&method==='GET')return response(res,200,attendance.list(a,true));
+ const attendancePath=path.match(/^\/api\/attendance\/requests\/(\d+)$/);
+ if(attendancePath&&method==='GET')return response(res,200,attendance.detail(a,int(attendancePath[1])));
+ if(attendancePath&&method==='POST')return response(res,200,attendance.decide(a,int(attendancePath[1]),b));
  if(path==='/api/requests'&&method==='GET')return response(res,200,all('SELECT * FROM requests WHERE user_id=? ORDER BY created_at DESC,id DESC',a.id));
  if(path==='/api/requests'&&method==='POST'){
   const dep=one('SELECT * FROM departments WHERE id=?',a.department_id??0);const head=dep?.head_user_id&&user(dep.head_user_id);if(!head?.active||!['head','admin','hr_manager','hr_client'].includes(head.kind))fail(409,'مدیر واحد تعیین نشده است');
@@ -126,7 +134,7 @@ try{
   const id=int(target[1]),u=user(id);if(!u||id===a.id||!roleAllowed(a,u.kind))fail(403,'دسترسی غیرمجاز');
   if(u.kind==='admin'&&one("SELECT count(*) AS n FROM users u JOIN roles r ON r.id=u.role_id WHERE u.active=1 AND r.kind='admin'").n<=1)fail(409,'آخرین مدیر سیستم');
   tx(()=>{if(method==='DELETE'){
-   if(one("SELECT id FROM requests WHERE head_user_id=? AND status='pending_head'",id))fail(409,'درخواست‌های در انتظار مدیر را تعیین تکلیف کنید');
+   if(one("SELECT id FROM requests WHERE head_user_id=? AND status='pending_head'",id)||one("SELECT id FROM attendance_requests WHERE head_user_id=? AND status='pending_head'",id))fail(409,'درخواست‌های در انتظار مدیر را تعیین تکلیف کنید');
    run('UPDATE departments SET head_user_id=NULL WHERE head_user_id=?',id);run('UPDATE users SET active=0 WHERE id=?',id);
   }else{const [p,f,l,e,n,d,r]=accountData(b,a);if(p!==u.punch_id)fail(409,'شناسه تردد پس از ایجاد ثابت است');
    if(one('SELECT id FROM departments WHERE head_user_id=? AND id<>?',id,d))fail(409,'ابتدا مدیر واحد را تغییر دهید');

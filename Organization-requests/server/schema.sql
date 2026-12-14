@@ -20,3 +20,25 @@ CREATE TABLE IF NOT EXISTS leave_transactions(id INTEGER PRIMARY KEY, user_id IN
 CREATE INDEX IF NOT EXISTS leave_transactions_user_date ON leave_transactions(user_id,effective_date);
 CREATE TABLE IF NOT EXISTS holidays(date TEXT PRIMARY KEY, name TEXT NOT NULL, actor_id INTEGER NOT NULL REFERENCES users(id));
 CREATE TABLE IF NOT EXISTS request_leave_cost(request_id INTEGER PRIMARY KEY REFERENCES requests(id), minutes INTEGER NOT NULL CHECK(minutes>0), workdays INTEGER NOT NULL CHECK(workdays>0));
+
+-- Attendance requests are separate from the paid leave ledger.
+CREATE TABLE IF NOT EXISTS attendance_requests(
+ id INTEGER PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),
+ department_id INTEGER NOT NULL REFERENCES departments(id),head_user_id INTEGER NOT NULL REFERENCES users(id),
+ employee_name TEXT NOT NULL,employee_position TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('forgotten','mission')),
+ date TEXT NOT NULL,punch_type TEXT CHECK(punch_type IN ('entry','exit','both')),
+ starttime TEXT,endtime TEXT,location TEXT,reason TEXT NOT NULL,
+ approved_starttime TEXT,approved_endtime TEXT,
+ status TEXT NOT NULL DEFAULT 'pending_head' CHECK(status IN ('pending_head','pending_hr','approved','rejected')),
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS attendance_request_actions(
+ id INTEGER PRIMARY KEY,request_id INTEGER NOT NULL REFERENCES attendance_requests(id),
+ actor_id INTEGER NOT NULL REFERENCES users(id),stage TEXT NOT NULL CHECK(stage IN ('head','hr')),
+ decision TEXT NOT NULL CHECK(decision IN ('approve','reject')),note TEXT NOT NULL DEFAULT '',
+ self_approval INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(request_id,stage)
+);
+CREATE INDEX IF NOT EXISTS attendance_requests_owner ON attendance_requests(user_id,date);
+CREATE INDEX IF NOT EXISTS attendance_requests_head ON attendance_requests(head_user_id,status);
