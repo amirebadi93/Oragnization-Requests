@@ -1,10 +1,28 @@
-import { useState } from 'react';
-import { api } from '../api';
+import { useState } from "react";
+import { api } from "../api";
 import Styles from "../Styles/Login.module.css";
 
 function Login({ onLogin }) {
- const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
- async function submit(e){e.preventDefault();setBusy(true);setError('');try{onLogin(await api('/login','POST',Object.fromEntries(new FormData(e.currentTarget))))}catch(x){setError(x.message)}finally{setBusy(false)}}
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      onLogin(
+        await api(
+          "/login",
+          "POST",
+          Object.fromEntries(new FormData(e.currentTarget)),
+        ),
+      );
+    } catch (x) {
+      setError(x.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className={Styles.login}>
       <div className={Styles.loginlogo}>
@@ -50,7 +68,7 @@ function Login({ onLogin }) {
           </div>
 
           <form className={Styles.loginforminputs} onSubmit={submit}>
- {error && <p role="alert">{error}</p>}
+            {error && <p role="alert">{error}</p>}
             <div className={Styles.loginforminput}>
               <svg
                 viewBox="0 0 24 24"
@@ -101,14 +119,23 @@ function Login({ onLogin }) {
 
             <div className={Styles.loginformoptions}>
               <label className={Styles.loginformremember}>
-                <input type="checkbox" name="remember" disabled title="فعلا فعال نیست" />
+                <input
+                  type="checkbox"
+                  name="remember"
+                  disabled
+                  title="فعلا فعال نیست"
+                />
                 <span>مرا به خاطر بسپار</span>
               </label>
 
               <a href="/forgot-password">فراموشی رمز عبور؟</a>
             </div>
 
-            <button type="submit" disabled={busy} className={Styles.loginformbutton}>
+            <button
+              type="submit"
+              disabled={busy}
+              className={Styles.loginformbutton}
+            >
               <span>ورود</span>
 
               <svg

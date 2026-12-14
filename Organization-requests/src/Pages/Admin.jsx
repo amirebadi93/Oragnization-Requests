@@ -1,35 +1,535 @@
-import LeavePrint from '../Components/LeavePrint';
-import AdminSidebar from '../Components/AdminSidebar';
-import RequestDetails from '../Components/RequestDetails';
-import AdminLeave from '../Components/AdminLeave';
-import { formatJalali, formatJalaliTimestamp } from '../jalali';
-import { useEffect,useState } from 'react';
-import { Link } from 'react-router';
-import { api,statuses } from '../api';
-import S from '../Styles/Admin.module.css';
-const kinds={admin:'مدیر سیستم',hr_manager:'مدیر منابع انسانی',hr_client:'کارشناس منابع انسانی',head:'مدیر واحد',employee:'پرسنل'};
-const empty={punch_id:'',first_name:'',last_name:'',email:'',username:'',password:'',department_id:'',role_id:''};
-export default function Admin({employee,onLogout}){
- const [menuOpen,setMenuOpen]=useState(false),[details,setDetails]=useState(null);
- const hr=['admin','hr_manager','hr_client'].includes(employee.kind),manager=['admin','hr_manager'].includes(employee.kind);
- const [tab,setTab]=useState('requests'),[users,setUsers]=useState([]),[meta,setMeta]=useState({departments:[],roles:[]}),[requests,setRequests]=useState([]),[form,setForm]=useState(empty),[editing,setEditing]=useState(null),[filter,setFilter]=useState('all'),[order,setOrder]=useState('desc'),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[print,setPrint]=useState(null);
- async function load(){setRequests(await api('/review'));if(hr){const [u,m]=await Promise.all([api('/admin/users'),api('/admin/meta')]);setUsers(u);setMeta(m)}}
- useEffect(()=>{load().catch(e=>setErr(e.message))},[employee.id]);
- async function act(fn){setBusy(true);setErr('');setMsg('');try{await fn();await load();setMsg('انجام شد')}catch(e){setErr(e.message)}finally{setBusy(false)}}
- function allowed(kind){return employee.kind==='admin'||employee.kind==='hr_manager'&&!['admin','hr_manager'].includes(kind)||employee.kind==='hr_client'&&kind==='employee'}
- function field(k,v){setForm(x=>({...x,[k]:v}))}
- const rows=requests.filter(r=>filter==='all'||r.status===filter).sort((a,b)=>order==='desc'?b.created_at.localeCompare(a.created_at)||b.id-a.id:a.created_at.localeCompare(b.created_at)||a.id-b.id);
- return <div dir="rtl" className={S.workspace}><AdminSidebar open={menuOpen} close={()=>setMenuOpen(false)} tab={tab} setTab={setTab} hr={hr} manager={manager} onLogout={onLogout}/><main className={S.shell}><header className={S.header}><div><button type="button" className={S.menuToggle} aria-expanded={menuOpen} onClick={()=>setMenuOpen(v=>!v)} aria-label="باز کردن منو">☰</button><small>NADIA HOLDING / HR MANAGEMENT</small><h1>پنل مدیریت پرسنلی</h1></div><div><strong>{employee.name}</strong><p>{kinds[employee.kind]}</p></div></header>
- {err&&<p role="alert" className={S.error}>{err}</p>}{msg&&<p role="status">{msg}</p>}
- {tab==='requests'&&<section className={S.card}><h2>مدیریت درخواست‌ها</h2><div className={S.actions}><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">همه وضعیت‌ها</option>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select value={order} onChange={e=>setOrder(e.target.value)}><option value="desc">جدیدترین</option><option value="asc">قدیمی‌ترین</option></select><Link to="/Home/leave-request">ثبت درخواست شخصی</Link></div><div className={S.table}><table><thead><tr>{['نام','واحد','نوع درخواست','مدت','تاریخ مرخصی','وضعیت','عملیات'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.employee_name}</td><td>{r.department}</td><td>{r.type==='hourly'?'ساعتی':'روزانه'}<small className={S.secondary}>{r.leavetype}</small></td><td>{r.type==='daily'&&<div>{r.days} روز کاری</div>}{r.leave_minutes!=null?r.leave_minutes/60+' ساعت':r.type==='hourly'?r.starttime+' تا '+r.endtime:'—'}</td><td>{formatJalali(r.date)}{r.enddate!==r.date?' تا '+formatJalali(r.enddate):''}</td><td>{statuses[r.status]}{r.leave_minutes!=null&&<div>{r.leave_minutes/60} ساعت</div>}</td><td><button disabled={busy} onClick={()=>act(async()=>setDetails(await api('/review/'+r.id+'/details')))}>مشاهده جزئیات</button>{r.status==='approved'&&hr&&<button onClick={()=>act(async()=>setPrint(await api('/review/'+r.id+'/details')))}>چاپ</button>}</td></tr>)}</tbody></table></div></section>}
- {tab==='leave'&&hr&&<AdminLeave users={users} manager={manager}/>}
- {tab==='users'&&hr&&<section className={S.card}><h2>{editing?'ویرایش پرسنل':'افزودن پرسنل'}</h2><form className={S.form} onSubmit={e=>{e.preventDefault();act(async()=>{await api('/admin/users'+(editing?'/'+editing:''),editing?'PATCH':'POST',form);setEditing(null);setForm(empty)})}}>
- {Object.entries({punch_id:'شناسه تردد',first_name:'نام',last_name:'نام خانوادگی',email:'ایمیل بازیابی',username:'نام کاربری',password:'رمز عبور موقت'}).map(([k,label])=><label key={k}>{label}<input required={k!=='password'||!editing} disabled={k==='punch_id'&&!!editing} type={k==='password'?'password':k==='email'?'email':'text'} minLength={k==='password'?12:undefined} value={form[k]} onChange={e=>field(k,e.target.value)}/></label>)}
- <label>واحد<select required value={form.department_id} onChange={e=>field('department_id',e.target.value)}><option value="">انتخاب</option>{meta.departments.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><label>نقش<select required value={form.role_id} onChange={e=>field('role_id',e.target.value)}><option value="">انتخاب</option>{meta.roles.filter(r=>allowed(r.kind)).map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><button disabled={busy}>ذخیره</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setForm(empty)}}>لغو</button>}</form>
- <div className={S.table}><table><thead><tr>{['شناسه تردد','نام','نام کاربری','واحد','نقش','وضعیت','عملیات'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{users.map(u=><tr key={u.id}><td>{u.punch_id}</td><td>{u.name}</td><td>{u.username}</td><td>{u.department}</td><td>{u.role}</td><td>{u.active?'فعال':'غیرفعال'}</td><td>{u.active&&u.id!==employee.id&&allowed(u.kind)&&<><button onClick={()=>{setEditing(u.id);setForm({...empty,...Object.fromEntries(Object.keys(empty).filter(k=>k!=='password').map(k=>[k,u[k]??'']))})}}>ویرایش</button><button disabled={busy} onClick={()=>{if(confirm('حساب غیرفعال شود؟ سوابق حفظ می‌شوند.'))act(()=>api('/admin/users/'+u.id,'DELETE'))}}>حذف</button></>}</td></tr>)}</tbody></table></div></section>}
- {tab==='departments'&&manager&&<section className={S.card}><h2>واحدهای سازمانی</h2><form className={S.addForm} onSubmit={e=>{e.preventDefault();const f=e.currentTarget;act(async()=>{await api('/admin/departments','POST',{name:f.elements.name.value});f.reset()})}}><label>نام واحد سازمانی<input name="name" required placeholder="نام واحد"/></label><button disabled={busy}>افزودن واحد</button></form><div className={S.listHeader}><span>واحد سازمانی</span><span>مدیر واحد</span><span>عملیات</span></div>{meta.departments.map(d=><form key={d.id} className={S.departmentRow} onSubmit={e=>{e.preventDefault();const id=e.currentTarget.elements.head.value;act(()=>api('/admin/departments/'+d.id,'PATCH',{head_user_id:id}))}}><div><strong>{d.name}</strong><small className={S.secondary}>{users.filter(u=>u.active&&u.department_id===d.id).length} عضو فعال</small></div><select name="head" required defaultValue={d.head_user_id||''}><option value="">انتخاب مدیر واحد</option>{users.filter(u=>u.active&&u.department_id===d.id&&u.kind!=='employee').map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select><button disabled={busy}>تعیین مدیر</button></form>)}</section>}
- {tab==='roles'&&manager&&<section className={S.card}><h2>نقش‌ها</h2><form className={S.addForm} onSubmit={e=>{e.preventDefault();const f=e.currentTarget;act(async()=>{await api('/admin/roles','POST',{name:f.elements.name.value,kind:f.elements.kind.value});f.reset()})}}><label>نام نقش<input name="name" required placeholder="نام نقش"/></label><label>سطح دسترسی<select name="kind">{Object.entries(kinds).filter(([k])=>allowed(k)).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><button disabled={busy}>افزودن نقش</button></form><div className={S.roleGrid}>{meta.roles.map(r=><article key={r.id} className={S.roleCard}><span className={S.tileIcon}>◇</span><h3>{r.name}</h3><span className={S.tag}>{kinds[r.kind]}</span><p>{users.filter(u=>u.active&&u.role_id===r.id).length} کاربر فعال</p></article>)}</div></section>}
- {details&&<RequestDetails request={details} employee={employee} hr={hr} busy={busy} onClose={()=>setDetails(null)} onDecision={(decision,note)=>act(async()=>{await api('/review/'+details.id,'POST',{decision,note});setDetails(null)})}/>}
- {print&&<LeavePrint request={print} onClose={()=>setPrint(null)}/>} 
- </main></div>
+import LeavePrint from "../Components/LeavePrint";
+import AdminSidebar from "../Components/AdminSidebar";
+import RequestDetails from "../Components/RequestDetails";
+import AdminLeave from "../Components/AdminLeave";
+import { formatJalali, formatJalaliTimestamp } from "../jalali";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { api, statuses } from "../api";
+import S from "../Styles/Admin.module.css";
+const kinds = {
+  admin: "مدیر سیستم",
+  hr_manager: "مدیر منابع انسانی",
+  hr_client: "کارشناس منابع انسانی",
+  head: "مدیر واحد",
+  employee: "پرسنل",
+};
+const empty = {
+  punch_id: "",
+  first_name: "",
+  last_name: "",
+  email: "",
+  username: "",
+  password: "",
+  department_id: "",
+  role_id: "",
+};
+export default function Admin({ employee, onLogout }) {
+  const [menuOpen, setMenuOpen] = useState(false),
+    [details, setDetails] = useState(null);
+  const hr = ["admin", "hr_manager", "hr_client"].includes(employee.kind),
+    manager = ["admin", "hr_manager"].includes(employee.kind);
+  const [tab, setTab] = useState("requests"),
+    [users, setUsers] = useState([]),
+    [meta, setMeta] = useState({ departments: [], roles: [] }),
+    [requests, setRequests] = useState([]),
+    [form, setForm] = useState(empty),
+    [editing, setEditing] = useState(null),
+    [filter, setFilter] = useState("all"),
+    [order, setOrder] = useState("desc"),
+    [err, setErr] = useState(""),
+    [msg, setMsg] = useState(""),
+    [busy, setBusy] = useState(false),
+    [print, setPrint] = useState(null);
+  async function load() {
+    setRequests(await api("/review"));
+    if (hr) {
+      const [u, m] = await Promise.all([
+        api("/admin/users"),
+        api("/admin/meta"),
+      ]);
+      setUsers(u);
+      setMeta(m);
+    }
+  }
+  useEffect(() => {
+    load().catch((e) => setErr(e.message));
+  }, [employee.id]);
+  async function act(fn) {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try {
+      await fn();
+      await load();
+      setMsg("انجام شد");
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function allowed(kind) {
+    return (
+      employee.kind === "admin" ||
+      (employee.kind === "hr_manager" &&
+        !["admin", "hr_manager"].includes(kind)) ||
+      (employee.kind === "hr_client" && kind === "employee")
+    );
+  }
+  function field(k, v) {
+    setForm((x) => ({ ...x, [k]: v }));
+  }
+  const rows = requests
+    .filter((r) => filter === "all" || r.status === filter)
+    .sort((a, b) =>
+      order === "desc"
+        ? b.created_at.localeCompare(a.created_at) || b.id - a.id
+        : a.created_at.localeCompare(b.created_at) || a.id - b.id,
+    );
+  return (
+    <div dir="rtl" className={S.workspace}>
+      <AdminSidebar
+        open={menuOpen}
+        close={() => setMenuOpen(false)}
+        tab={tab}
+        setTab={setTab}
+        hr={hr}
+        manager={manager}
+        onLogout={onLogout}
+      />
+      <main className={S.shell}>
+        <header className={S.header}>
+          <div>
+            <button
+              type="button"
+              className={S.menuToggle}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label="باز کردن منو"
+            >
+              ☰
+            </button>
+            <small>NADIA HOLDING / HR MANAGEMENT</small>
+            <h1>پنل مدیریت پرسنلی</h1>
+          </div>
+          <div>
+            <strong>{employee.name}</strong>
+            <p>{kinds[employee.kind]}</p>
+          </div>
+        </header>
+        {err && (
+          <p role="alert" className={S.error}>
+            {err}
+          </p>
+        )}
+        {msg && <p role="status">{msg}</p>}
+        {tab === "requests" && (
+          <section className={S.card}>
+            <h2>مدیریت درخواست‌ها</h2>
+            <div className={S.actions}>
+              <select
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                <option value="all">همه وضعیت‌ها</option>
+                {Object.entries(statuses).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <select value={order} onChange={(e) => setOrder(e.target.value)}>
+                <option value="desc">جدیدترین</option>
+                <option value="asc">قدیمی‌ترین</option>
+              </select>
+              <Link to="/Home/leave-request">ثبت درخواست شخصی</Link>
+            </div>
+            <div className={S.table}>
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "نام",
+                      "واحد",
+                      "نوع درخواست",
+                      "مدت",
+                      "تاریخ مرخصی",
+                      "وضعیت",
+                      "عملیات",
+                    ].map((x) => (
+                      <th key={x}>{x}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.employee_name}</td>
+                      <td>{r.department}</td>
+                      <td>
+                        {r.type === "hourly" ? "ساعتی" : "روزانه"}
+                        <small className={S.secondary}>{r.leavetype}</small>
+                      </td>
+                      <td>
+                        {r.type === "daily" && <div>{r.days} روز کاری</div>}
+                        {r.leave_minutes != null
+                          ? r.leave_minutes / 60 + " ساعت"
+                          : r.type === "hourly"
+                            ? r.starttime + " تا " + r.endtime
+                            : "—"}
+                      </td>
+                      <td>
+                        {formatJalali(r.date)}
+                        {r.enddate !== r.date
+                          ? " تا " + formatJalali(r.enddate)
+                          : ""}
+                      </td>
+                      <td>
+                        {statuses[r.status]}
+                        {r.leave_minutes != null && (
+                          <div>{r.leave_minutes / 60} ساعت</div>
+                        )}
+                      </td>
+                      <td>
+                        <button
+                          disabled={busy}
+                          onClick={() =>
+                            act(async () =>
+                              setDetails(
+                                await api("/review/" + r.id + "/details"),
+                              ),
+                            )
+                          }
+                        >
+                          مشاهده جزئیات
+                        </button>
+                        {r.status === "approved" && hr && (
+                          <button
+                            onClick={() =>
+                              act(async () =>
+                                setPrint(
+                                  await api("/review/" + r.id + "/details"),
+                                ),
+                              )
+                            }
+                          >
+                            چاپ
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+        {tab === "leave" && hr && (
+          <AdminLeave users={users} manager={manager} />
+        )}
+        {tab === "users" && hr && (
+          <section className={S.card}>
+            <h2>{editing ? "ویرایش پرسنل" : "افزودن پرسنل"}</h2>
+            <form
+              className={S.form}
+              onSubmit={(e) => {
+                e.preventDefault();
+                act(async () => {
+                  await api(
+                    "/admin/users" + (editing ? "/" + editing : ""),
+                    editing ? "PATCH" : "POST",
+                    form,
+                  );
+                  setEditing(null);
+                  setForm(empty);
+                });
+              }}
+            >
+              {Object.entries({
+                punch_id: "شناسه تردد",
+                first_name: "نام",
+                last_name: "نام خانوادگی",
+                email: "ایمیل بازیابی",
+                username: "نام کاربری",
+                password: "رمز عبور موقت",
+              }).map(([k, label]) => (
+                <label key={k}>
+                  {label}
+                  <input
+                    required={k !== "password" || !editing}
+                    disabled={k === "punch_id" && !!editing}
+                    type={
+                      k === "password"
+                        ? "password"
+                        : k === "email"
+                          ? "email"
+                          : "text"
+                    }
+                    minLength={k === "password" ? 12 : undefined}
+                    value={form[k]}
+                    onChange={(e) => field(k, e.target.value)}
+                  />
+                </label>
+              ))}
+              <label>
+                واحد
+                <select
+                  required
+                  value={form.department_id}
+                  onChange={(e) => field("department_id", e.target.value)}
+                >
+                  <option value="">انتخاب</option>
+                  {meta.departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                نقش
+                <select
+                  required
+                  value={form.role_id}
+                  onChange={(e) => field("role_id", e.target.value)}
+                >
+                  <option value="">انتخاب</option>
+                  {meta.roles
+                    .filter((r) => allowed(r.kind))
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <button disabled={busy}>ذخیره</button>
+              {editing && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditing(null);
+                    setForm(empty);
+                  }}
+                >
+                  لغو
+                </button>
+              )}
+            </form>
+            <div className={S.table}>
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      "شناسه تردد",
+                      "نام",
+                      "نام کاربری",
+                      "واحد",
+                      "نقش",
+                      "وضعیت",
+                      "عملیات",
+                    ].map((x) => (
+                      <th key={x}>{x}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.id}>
+                      <td>{u.punch_id}</td>
+                      <td>{u.name}</td>
+                      <td>{u.username}</td>
+                      <td>{u.department}</td>
+                      <td>{u.role}</td>
+                      <td>{u.active ? "فعال" : "غیرفعال"}</td>
+                      <td>
+                        {u.active &&
+                          u.id !== employee.id &&
+                          allowed(u.kind) && (
+                            <>
+                              <button
+                                onClick={() => {
+                                  setEditing(u.id);
+                                  setForm({
+                                    ...empty,
+                                    ...Object.fromEntries(
+                                      Object.keys(empty)
+                                        .filter((k) => k !== "password")
+                                        .map((k) => [k, u[k] ?? ""]),
+                                    ),
+                                  });
+                                }}
+                              >
+                                ویرایش
+                              </button>
+                              <button
+                                disabled={busy}
+                                onClick={() => {
+                                  if (
+                                    confirm(
+                                      "حساب غیرفعال شود؟ سوابق حفظ می‌شوند.",
+                                    )
+                                  )
+                                    act(() =>
+                                      api("/admin/users/" + u.id, "DELETE"),
+                                    );
+                                }}
+                              >
+                                حذف
+                              </button>
+                            </>
+                          )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+        {tab === "departments" && manager && (
+          <section className={S.card}>
+            <h2>واحدهای سازمانی</h2>
+            <form
+              className={S.addForm}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = e.currentTarget;
+                act(async () => {
+                  await api("/admin/departments", "POST", {
+                    name: f.elements.name.value,
+                  });
+                  f.reset();
+                });
+              }}
+            >
+              <label>
+                نام واحد سازمانی
+                <input name="name" required placeholder="نام واحد" />
+              </label>
+              <button disabled={busy}>افزودن واحد</button>
+            </form>
+            <div className={S.listHeader}>
+              <span>واحد سازمانی</span>
+              <span>مدیر واحد</span>
+              <span>عملیات</span>
+            </div>
+            {meta.departments.map((d) => (
+              <form
+                key={d.id}
+                className={S.departmentRow}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const id = e.currentTarget.elements.head.value;
+                  act(() =>
+                    api("/admin/departments/" + d.id, "PATCH", {
+                      head_user_id: id,
+                    }),
+                  );
+                }}
+              >
+                <div>
+                  <strong>{d.name}</strong>
+                  <small className={S.secondary}>
+                    {
+                      users.filter((u) => u.active && u.department_id === d.id)
+                        .length
+                    }{" "}
+                    عضو فعال
+                  </small>
+                </div>
+                <select
+                  name="head"
+                  required
+                  defaultValue={d.head_user_id || ""}
+                >
+                  <option value="">انتخاب مدیر واحد</option>
+                  {users
+                    .filter(
+                      (u) =>
+                        u.active &&
+                        u.department_id === d.id &&
+                        u.kind !== "employee",
+                    )
+                    .map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name}
+                      </option>
+                    ))}
+                </select>
+                <button disabled={busy}>تعیین مدیر</button>
+              </form>
+            ))}
+          </section>
+        )}
+        {tab === "roles" && manager && (
+          <section className={S.card}>
+            <h2>نقش‌ها</h2>
+            <form
+              className={S.addForm}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = e.currentTarget;
+                act(async () => {
+                  await api("/admin/roles", "POST", {
+                    name: f.elements.name.value,
+                    kind: f.elements.kind.value,
+                  });
+                  f.reset();
+                });
+              }}
+            >
+              <label>
+                نام نقش
+                <input name="name" required placeholder="نام نقش" />
+              </label>
+              <label>
+                سطح دسترسی
+                <select name="kind">
+                  {Object.entries(kinds)
+                    .filter(([k]) => allowed(k))
+                    .map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <button disabled={busy}>افزودن نقش</button>
+            </form>
+            <div className={S.roleGrid}>
+              {meta.roles.map((r) => (
+                <article key={r.id} className={S.roleCard}>
+                  <span className={S.tileIcon}>◇</span>
+                  <h3>{r.name}</h3>
+                  <span className={S.tag}>{kinds[r.kind]}</span>
+                  <p>
+                    {users.filter((u) => u.active && u.role_id === r.id).length}{" "}
+                    کاربر فعال
+                  </p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+        {details && (
+          <RequestDetails
+            request={details}
+            employee={employee}
+            hr={hr}
+            busy={busy}
+            onClose={() => setDetails(null)}
+            onDecision={(decision, note) =>
+              act(async () => {
+                await api("/review/" + details.id, "POST", { decision, note });
+                setDetails(null);
+              })
+            }
+          />
+        )}
+        {print && <LeavePrint request={print} onClose={() => setPrint(null)} />}
+      </main>
+    </div>
+  );
 }

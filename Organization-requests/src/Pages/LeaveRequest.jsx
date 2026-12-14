@@ -77,9 +77,7 @@ function LeaveRequest({ onAdd, employee }) {
             type="button"
             aria-pressed={type === "hourly"}
             className={
-              type === "hourly"
-                ? Styles.primarybutton
-                : Styles.secondarybutton
+              type === "hourly" ? Styles.primarybutton : Styles.secondarybutton
             }
             onClick={() => {
               setParams({ type: "hourly" });
@@ -93,9 +91,7 @@ function LeaveRequest({ onAdd, employee }) {
             type="button"
             aria-pressed={type === "daily"}
             className={
-              type === "daily"
-                ? Styles.primarybutton
-                : Styles.secondarybutton
+              type === "daily" ? Styles.primarybutton : Styles.secondarybutton
             }
             onClick={() => {
               setParams({ type: "daily" });
@@ -164,7 +160,9 @@ function LeaveRequest({ onAdd, employee }) {
                 onChange={setDailyEndDate}
               />
 
-              <p className={Styles.notice}>مدت مرخصی بر اساس روزهای کاری و تعطیلات محاسبه می‌شود.</p>
+              <p className={Styles.notice}>
+                مدت مرخصی بر اساس روزهای کاری و تعطیلات محاسبه می‌شود.
+              </p>
 
               <label>
                 نوع مرخصی
