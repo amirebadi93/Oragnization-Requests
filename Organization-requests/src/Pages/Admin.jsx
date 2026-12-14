@@ -54,6 +54,9 @@ export default function Admin({ employee, onLogout }) {
     setUsers(u);
     setMeta(m);
   }, [hr]);
+  const invalidateLoad = useCallback(() => {
+    loadVersion.current++;
+  }, []);
   useEffect(() => {
     let alive = true;
     load().catch((e) => {
@@ -61,9 +64,9 @@ export default function Admin({ employee, onLogout }) {
     });
     return () => {
       alive = false;
-      loadVersion.current++;
+      invalidateLoad();
     };
-  }, [load, employee.id]);
+  }, [load, employee.id, invalidateLoad]);
   async function act(fn) {
     setBusy(true);
     setErr("");
