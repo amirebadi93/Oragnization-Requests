@@ -11,7 +11,7 @@ export default function AttendanceRequests({employee,review=false}){
  const [rows,setRows]=useState([]),[punch,setPunch]=useState("both"),[date,setDate]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[detail,setDetail]=useState(null),[note,setNote]=useState(""),[extension,setExtension]=useState(""),[filter,setFilter]=useState("all");
  const detailsRef=useRef(null);
  const [params,setParams]=useSearchParams();
- const kind=params.get("kind")==="mission"?"mission":"forgotten";
+ const kind=params.get("type")==="mission"?"mission":"forgotten";
  const endpoint=review?"/attendance/review":"/attendance/requests";
  useEffect(()=>{let alive=true;api(endpoint).then(r=>{if(alive)setRows(r)}).catch(e=>{if(alive)setError(e.message)});return()=>{alive=false}},[endpoint,employee.id]);
  useEffect(()=>{if(detail?.id&&detailsRef.current){const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;detailsRef.current.scrollIntoView({behavior:reduced?"instant":"smooth",block:"start"});}},[detail?.id]);
@@ -32,7 +32,7 @@ export default function AttendanceRequests({employee,review=false}){
  <div className={S.actions}>
  <Link className={S.secondarybutton} to="/Home/leave-request?type=hourly">مرخصی ساعتی</Link>
  <Link className={S.secondarybutton} to="/Home/leave-request?type=daily">مرخصی روزانه</Link>
- {Object.entries({forgotten:"درخواست فراموشی تردد",mission:"درخواست مأموریت"}).map(([k,v])=><button type="button" className={btn} aria-pressed={kind===k} key={k} disabled={busy} onClick={()=>{setParams({kind:k});setError("")}}>{v}</button>)}</div>
+ {Object.entries({forgotten:"درخواست فراموشی تردد",mission:"درخواست مأموریت"}).map(([k,v])=><button type="button" className={btn} aria-pressed={kind===k} key={k} disabled={busy} onClick={()=>{setParams({type:k});setError("")}}>{v}</button>)}</div>
  <h2>فرم {titles[kind]}</h2><p>پس از ثبت، درخواست برای مدیر مستقیم و سپس منابع انسانی ارسال می‌شود.</p>
  <form key={kind} className={S.requestform+" "+S.attendanceForm} onSubmit={submit}>
  <label>نام و نام خانوادگی<input readOnly value={employee.name}/></label>

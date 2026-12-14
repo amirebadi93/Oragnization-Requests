@@ -63,7 +63,7 @@ function LeaveRequest({ onAdd, employee }) {
 
   return (
     <section className={Styles.page}>
-      <h1>ثبت درخواست مرخصی</h1>
+      <h1>ثبت درخواست</h1>
       <p className={Styles.notice}>
         درخواست پس از ثبت برای مدیر واحد ارسال می‌شود. تاریخ‌ها را به شمسی
         انتخاب کنید.
@@ -100,8 +100,8 @@ function LeaveRequest({ onAdd, employee }) {
           >
             مرخصی روزانه
           </button>
-          <Link className={Styles.secondarybutton} to="/Home/attendance-requests?kind=forgotten">درخواست فراموشی تردد</Link>
-          <Link className={Styles.secondarybutton} to="/Home/attendance-requests?kind=mission">درخواست مأموریت</Link>
+          <Link className={Styles.secondarybutton} to="/Home/leave-request?type=forgotten">درخواست فراموشی تردد</Link>
+          <Link className={Styles.secondarybutton} to="/Home/leave-request?type=mission">درخواست مأموریت</Link>
         </div>
 
         <form key={type} className={Styles.requestform} onSubmit={handleSubmit}>
