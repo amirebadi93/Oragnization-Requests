@@ -1,4 +1,5 @@
 import LeavePrint from "../Components/LeavePrint";
+import AttendanceRequests from "../Components/AttendanceRequests";
 import AdminSidebar from "../Components/AdminSidebar";
 import RequestDetails from "../Components/RequestDetails";
 import AdminLeave from "../Components/AdminLeave";
@@ -237,6 +238,7 @@ export default function Admin({ employee, onLogout }) {
             </div>
           </section>
         )}
+        {tab === "attendance" && <AttendanceRequests key={employee.id} employee={employee} review />}
         {tab === "leave" && hr && (
           <AdminLeave users={users} manager={manager} />
         )}

@@ -5,6 +5,7 @@ import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
 import Dashboard from "../Components/Dashboard";
 import LeaveRequest from "./LeaveRequest";
+import AttendanceRequests from "../Components/AttendanceRequests";
 import MyRequests from "./MyRequests";
 import LeaveBalance from "./LeaveBalance";
 import Profile from "./Profile";
@@ -51,6 +52,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
             path="my-requests"
             element={<MyRequests requests={requests} />}
           />
+          <Route path="attendance-requests" element={<AttendanceRequests key={employee.id} employee={employee} />} />
           <Route path="leave-balance" element={<LeaveBalance />} />
           <Route
             path="profile"
