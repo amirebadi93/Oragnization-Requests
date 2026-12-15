@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
 import { jalaliToISO } from "../jalali";
@@ -7,7 +7,8 @@ import TimePicker from "../Components/TimePicker";
 import {useRequestValidation,validTime} from "../requestValidation";
 
 function LeaveRequest({ onAdd, employee }) {
-  const validation=useRequestValidation();
+  const formRef=useRef(null);
+  const validation=useRequestValidation(formRef);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -102,7 +103,7 @@ function LeaveRequest({ onAdd, employee }) {
           <Link className={Styles.secondarybutton} to="/Home/leave-request?type=mission">درخواست مأموریت</Link>
         </div>
 
-        <form key={type} ref={validation.formRef} noValidate className={Styles.requestform} onSubmit={handleSubmit}>
+        <form key={type} ref={formRef} noValidate className={Styles.requestform} onSubmit={handleSubmit}>
           <label>
             نام و نام خانوادگی
             <input value={employee.name} readOnly />

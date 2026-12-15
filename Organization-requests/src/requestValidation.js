@@ -1,10 +1,9 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import S from "./Styles/Employee.module.css";
 
 export const validTime = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value || "");
 
-export function useRequestValidation() {
-  const formRef = useRef(null);
+export function useRequestValidation(formRef) {
   const [failure,setFailure] = useState(null);
   useLayoutEffect(() => {
     if (!failure) return;
@@ -13,7 +12,7 @@ export function useRequestValidation() {
     const target = field.querySelector("input:not([type=hidden]), textarea, select, button");
     target?.focus({preventScroll:true});
     field.scrollIntoView({block:"center",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-  }, [failure]);
+  }, [failure, formRef]);
   function reject(field,message) {
     setFailure({field,message});
     return false;
@@ -26,5 +25,5 @@ export function useRequestValidation() {
     return {"data-request-field":field,className:invalid?S.invalidField:undefined};
   }
   function errorFor(field) {return failure?.field===field?failure.message:"";}
-  return {formRef,reject,clear,fieldProps,errorFor};
+  return {reject,clear,fieldProps,errorFor};
 }

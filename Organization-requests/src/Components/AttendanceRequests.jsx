@@ -20,7 +20,8 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
     [note, setNote] = useState(""),
     [extension, setExtension] = useState(""),
     [filter, setFilter] = useState("all");
-  const validation=useRequestValidation();
+  const formRef=useRef(null);
+  const validation=useRequestValidation(formRef);
   const detailsRef = useRef(null);
   const feedbackRef = useRef(null);
   const navigate = useNavigate();
@@ -175,7 +176,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
           </p>
           <form
             key={kind}
-            ref={validation.formRef}
+            ref={formRef}
             className={S.requestform + " " + S.attendanceForm}
             noValidate
             onSubmit={submit}
