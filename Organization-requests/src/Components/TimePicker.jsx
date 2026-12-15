@@ -17,6 +17,7 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
   const id=useId();
   const [localValue,setLocalValue]=useState("");
   const current=value ?? localValue;
+  const [open,setOpen]=useState(false),[position,setPosition]=useState({}),[draft,setDraft]=useState(["10","00","AM"]);
   useEffect(()=>{
     const el=inputRef.current,form=el?.form;
     if(!form)return;
@@ -24,7 +25,6 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
     form.addEventListener("reset",reset);
     return()=>form.removeEventListener("reset",reset);
   },[]);
-  const [open,setOpen]=useState(false),[position,setPosition]=useState({}),[draft,setDraft]=useState(["10","00","AM"]);
   function show() {
     if(open){setOpen(false);return;}
     const r=triggerRef.current.getBoundingClientRect();
