@@ -1,14 +1,26 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
 import Styles from "../Styles/Login.module.css";
 
 function Login({ onLogin }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [invalidCredentials, setInvalidCredentials] = useState(false);
+  const errorRef = useRef(null);
+  const passwordRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!error) return;
+    if (invalidCredentials) passwordRef.current?.focus({ preventScroll: true });
+    errorRef.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }, [error, invalidCredentials]);
+  function clearError() {
+    setError("");
+    setInvalidCredentials(false);
+  }
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
-    setError("");
+    clearError();
     try {
       onLogin(
         await api(
@@ -18,7 +30,9 @@ function Login({ onLogin }) {
         ),
       );
     } catch (x) {
-      setError(x.message);
+      const denied = x.status === 401 || x.status === 403;
+      setInvalidCredentials(denied);
+      setError(denied ? "نام کاربری یا رمز عبور اشتباه است. لطفاً دوباره تلاش کنید." : x.status === 429 ? "تعداد تلاش‌های ورود بیش از حد مجاز است. لطفاً کمی بعد دوباره تلاش کنید." : "ورود به سامانه انجام نشد. لطفاً دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
@@ -68,8 +82,7 @@ function Login({ onLogin }) {
           </div>
 
           <form className={Styles.loginforminputs} onSubmit={submit}>
-            {error && <p role="alert">{error}</p>}
-            <div className={Styles.loginforminput}>
+            <div className={Styles.loginforminput + (invalidCredentials ? " " + Styles.logininvalid : "")}>
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -89,11 +102,14 @@ function Login({ onLogin }) {
                 placeholder="نام کاربری"
                 aria-label="نام کاربری"
                 autoComplete="username"
+                aria-invalid={invalidCredentials}
+                aria-describedby={invalidCredentials ? "login-error" : undefined}
+                onChange={clearError}
                 required
               />
             </div>
 
-            <div className={Styles.loginforminput}>
+            <div className={Styles.loginforminput + (invalidCredentials ? " " + Styles.logininvalid : "")}>
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -113,10 +129,20 @@ function Login({ onLogin }) {
                 placeholder="رمز عبور"
                 aria-label="رمز عبور"
                 autoComplete="current-password"
+                ref={passwordRef}
+                aria-invalid={invalidCredentials}
+                aria-describedby={invalidCredentials ? "login-error" : undefined}
+                onChange={clearError}
                 required
               />
             </div>
 
+            {error && (
+              <div id="login-error" ref={errorRef} role="alert" className={Styles.loginerror}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16h.01" strokeLinecap="round"/></svg>
+                <span>{error}</span>
+              </div>
+            )}
             <div className={Styles.loginformoptions}>
               <label className={Styles.loginformremember}>
                 <input
@@ -136,7 +162,7 @@ function Login({ onLogin }) {
               disabled={busy}
               className={Styles.loginformbutton}
             >
-              <span>ورود</span>
+              <span>{busy ? "در حال ورود..." : "ورود"}</span>
 
               <svg
                 viewBox="0 0 24 24"

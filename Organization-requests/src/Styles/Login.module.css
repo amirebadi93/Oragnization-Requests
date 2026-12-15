@@ -419,3 +419,11 @@
         margin-top: 35px;
     }
 }
+/* Visible, accessible authentication feedback */
+.loginforminputs .logininvalid,
+.loginforminputs .logininvalid:focus-within { border-bottom-color: #ee7183; background: rgba(170,35,54,.09); border-radius: 6px 6px 0 0; }
+.loginforminputs .logininvalid svg,
+.loginforminputs .logininvalid:focus-within svg { color: #ee7183; }
+.loginerror { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #ee7183; border-radius: 8px; background: rgba(170,35,54,.15); color: #ffb7bf; font-size: 13px; line-height: 1.9; margin: -8px 0 0; scroll-margin-block: 20px; }
+.loginerror svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; }
+.loginformbutton:disabled { opacity: .65; cursor: wait; }
