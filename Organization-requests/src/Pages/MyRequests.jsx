@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { formatJalali } from "../jalali";
 import {api,statuses} from "../api";
 import Styles from "../Styles/Employee.module.css";
+import AttendancePrint from "../Components/AttendancePrint";
 
 const types={hourly:"مرخصی ساعتی",daily:"مرخصی روزانه",forgotten:"درخواست فراموشی تردد",mission:"درخواست مأموریت"};
 function MyRequests({requests}){
  const [detail,setDetail]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [print,setPrint]=useState(null);
  const detailRef=useRef(null);
  useEffect(()=>{if(detail)detailRef.current?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});},[detail]);
  async function open(id){
@@ -32,7 +34,9 @@ function MyRequests({requests}){
  {detail.status==="approved"&&<p>ساعت تأییدشده: {detail.approved_starttime||"—"} / {detail.approved_endtime||"—"}</p>}
  <h3>ترددهای ثبت شده</h3>{detail.punches.length?detail.punches.map((p,i)=><p key={i}>{p.occurred_at.slice(11)} — {p.source}</p>):<p>بدون تردد</p>}
  <h3>سوابق بررسی</h3>{detail.actions.length?detail.actions.map(a=><p key={a.id}>{a.name} — {a.stage==="head"?"مدیر مستقیم":"منابع انسانی"} — {a.decision==="approve"?"تأیید":"رد"} — {a.note}</p>):<p>هنوز بررسی نشده است</p>}
+ {(detail.status==="approved"||detail.status==="rejected")&&<button type="button" className={Styles.secondarybutton} onClick={()=>setPrint(detail)}>چاپ فرم</button>}
  <button type="button" className={Styles.secondarybutton} onClick={()=>setDetail(null)}>بستن جزئیات</button></div>}
+ {print&&<AttendancePrint key={print.id} request={print} onClose={()=>setPrint(null)}/>}
  </section>
 }
 export default MyRequests;

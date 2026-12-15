@@ -4,6 +4,7 @@ import { api, statuses } from "../api";
 import { formatJalali, jalaliToISO } from "../jalali";
 import JalaliDateInput from "./JalaliDateInput";
 import TimePicker from "./TimePicker";
+import AttendancePrint from "./AttendancePrint";
 import {useRequestValidation,validTime} from "../requestValidation";
 import S from "../Styles/Employee.module.css";
 import A from "../Styles/Admin.module.css";
@@ -22,6 +23,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
     [filter, setFilter] = useState("all");
   const formRef=useRef(null);
   const validation=useRequestValidation(formRef);
+  const [print,setPrint]=useState(null);
   const detailsRef = useRef(null);
   const feedbackRef = useRef(null);
   const navigate = useNavigate();
@@ -427,6 +429,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
               </div>
             </div>
           )}
+          {(detail.status==="approved"||detail.status==="rejected")&&<button type="button" className={btn} onClick={()=>setPrint(detail)}>چاپ فرم</button>}
           <button
             className={btn}
             disabled={busy}
@@ -509,6 +512,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
               </div>
             </>
           )}
+          {(detail.status==="approved"||detail.status==="rejected")&&<button type="button" className={btn} onClick={()=>setPrint(detail)}>چاپ فرم</button>}
           <button
             className={btn}
             disabled={busy}
@@ -518,6 +522,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
           </button>
         </div>
       )}
+      {print&&<AttendancePrint key={print.id} request={print} onClose={()=>setPrint(null)}/>}
     </section>
   );
 }
