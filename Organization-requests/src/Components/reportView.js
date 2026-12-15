@@ -1,0 +1,31 @@
+import { formatJalali } from "../jalali";
+import { statuses } from "../api";
+export const duration = n => n==null?"—":Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+export const currentMonth=()=>{
+ const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"Asia/Tehran"}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+ return {year:parts.year,month:parts.month.padStart(2,"0"),day:parts.day.padStart(2,"0")};
+};
+export const stateNames={ongoing:"روز جاری",recorded:"تردد ثبت شده",incomplete:"تردد ناقص",off:"تعطیل",excused:"پوشش کامل مجاز",unknown:"داده تأیید نشده",outside:"خارج از همکاری",absent:"بدون تردد تأیید شده"};
+const label=q=>q.status==="approved"?"تأیید شده":q.status==="rejected"?"رد شده":"درخواست تأیید نشده";
+const interval=q=>q.type==="daily"?"روزانه":(q.approved_starttime||q.starttime||"—")+" تا "+(q.approved_endtime||q.endtime||"—");
+export function requestDescription(r){
+ const leaves=r.leaves.map(q=>q.leavetype+" "+interval(q)+" ("+label(q)+")");
+ const missions=r.missions.map(q=>"مأموریت "+interval(q)+" ("+label(q)+")");
+ return [...(leaves.length?leaves:["بدون درخواست مرخصی"]),...missions].join("؛ ");
+}
+export function columns(mode){
+ return mode==="daily"?["نام و نام خانوادگی","تاریخ","ورود","خروج","حضور","مرخصی / مأموریت","کسری کار"]:["نام و نام خانوادگی","واحد","موظفی","حضور","مرخصی","مأموریت","تأخیر","مهلت مصرفی","کسری برآوردی","کسری نهایی","اضافه‌کاری احتمالی","روز ناقص","روز نامشخص","وضعیت"];
+}
+const time=t=>t?t.slice(0,5):null;
+const d=(n,excel)=>excel?{minutes:n}:duration(n);
+export function rowValues(r,mode,excel=false){
+ if(mode==="daily"){
+  const status=stateNames[r.state]||r.state;
+  const deficit=r.finalAbsence!=null?r.finalAbsence:r.estimatedAbsence;
+  const display=deficit==null?status:r.finalAbsence==null?duration(deficit)+" (برآوردی)":duration(deficit);
+  const note=[requestDescription(r),status,r.coverage==="verified"?"پوشش تأیید شده":"پوشش تأیید نشده"].join("؛ ");
+  return [r.user.name,formatJalali(r.date),time(r.entry)||"—",time(r.exit)||"—",d(r.presence,excel),note,excel?d(r.finalAbsence,excel):display];
+ }
+ return [r.user.name,r.user.department||"—",...["required","presence","leave","mission","late","allowance","estimatedAbsence","finalAbsence","overtime"].map(k=>d(r[k],excel)),r.incompleteDays,r.unknownDays,r.provisional?"مقدماتی":r.ongoing?"تا پایان روز قبل":"محاسبه شده"];
+}
+export {statuses};
