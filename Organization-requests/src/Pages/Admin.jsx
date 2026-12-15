@@ -157,6 +157,7 @@ export default function Admin({ employee, onLogout }) {
                 <option value="asc">قدیمی‌ترین</option>
               </select>
               <Link to="/Home/leave-request">ثبت درخواست شخصی</Link>
+              <button type="button" onClick={()=>setTab("attendance")}>درخواست‌های فراموشی تردد و مأموریت</button>
             </div>
             <div className={S.table}>
               <table>

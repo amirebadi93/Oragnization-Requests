@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Route, Routes, Navigate, Link, useSearchParams } from "react-router";
+import { Route, Routes, Navigate, Link, useLocation, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
 import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
@@ -10,11 +10,11 @@ import MyRequests from "./MyRequests";
 import LeaveBalance from "./LeaveBalance";
 import Profile from "./Profile";
 import { api, displayRequest } from "../api";
-function RequestPage({employee,onAdd}) {
+function RequestPage({employee,onAdd,onSaved}) {
   const [params]=useSearchParams();
   const type=params.get("type");
   return ["forgotten","mission"].includes(type)
-    ? <AttendanceRequests key={employee.id} employee={employee}/>
+    ? <AttendanceRequests key={employee.id} employee={employee} onSaved={onSaved}/>
     : <LeaveRequest onAdd={onAdd} employee={employee}/>;
 }
 function LegacyAttendanceRoute() {
@@ -25,11 +25,16 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
   const [menuopen, setMenuopen] = useState(false),
     [requests, setRequests] = useState([]),
     [err, setErr] = useState("");
+  const location=useLocation();
   useEffect(() => {
-    api("/requests")
-      .then((r) => setRequests(r.map(displayRequest)))
-      .catch((e) => setErr(e.message));
-  }, [employee.id]);
+    let alive=true;
+    Promise.all([api("/requests"),api("/attendance/requests")])
+      .then(([leave,attendance]) => {
+        if(alive)setRequests([...leave,...attendance].map(displayRequest));
+      })
+      .catch(e=>{if(alive)setErr(e.message)});
+    return()=>{alive=false};
+  }, [employee.id,location.key]);
   async function addRequest(request) {
     const saved = await api("/requests", "POST", request);
     setRequests((previous) => [displayRequest(saved), ...previous]);
@@ -57,7 +62,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
           <Route index element={<Dashboard requests={requests} />} />
           <Route
             path="leave-request"
-            element={<RequestPage onAdd={addRequest} employee={employee} />}
+            element={<RequestPage onAdd={addRequest} onSaved={saved=>setRequests(previous=>[displayRequest(saved),...previous])} employee={employee} />}
           />
           <Route
             path="my-requests"

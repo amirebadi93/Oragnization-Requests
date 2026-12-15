@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, statuses } from "../api";
 import { formatJalali, jalaliToISO } from "../jalali";
 import JalaliDateInput from "./JalaliDateInput";
@@ -8,7 +8,7 @@ import S from "../Styles/Employee.module.css";
 import A from "../Styles/Admin.module.css";
 const titles = { forgotten: "فراموشی ثبت ساعت کاری", mission: "مأموریت" };
 const punchTitles = { entry: "ورود", exit: "خروج", both: "ورود و خروج" };
-export default function AttendanceRequests({ employee, review = false }) {
+export default function AttendanceRequests({ employee, review = false, onSaved }) {
   const [rows, setRows] = useState([]),
     [punch, setPunch] = useState("both"),
     [date, setDate] = useState(""),
@@ -20,6 +20,8 @@ export default function AttendanceRequests({ employee, review = false }) {
     [extension, setExtension] = useState(""),
     [filter, setFilter] = useState("all");
   const detailsRef = useRef(null);
+  const feedbackRef = useRef(null);
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const kind = params.get("type") === "mission" ? "mission" : "forgotten";
   const endpoint = review ? "/attendance/review" : "/attendance/requests";
@@ -47,6 +49,7 @@ export default function AttendanceRequests({ employee, review = false }) {
       });
     }
   }, [detail?.id]);
+  useEffect(()=>{if(error)feedbackRef.current?.scrollIntoView({block:"nearest",behavior:"smooth"});},[error]);
   async function act(fn) {
     setBusy(true);
     setError("");
@@ -65,16 +68,25 @@ export default function AttendanceRequests({ employee, review = false }) {
       fields = Object.fromEntries(new FormData(form));
     act(async () => {
       if (!date) throw new Error("تاریخ را انتخاب کنید");
+      const validTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || "");
+      const needsStart = kind === "mission" || punch !== "exit";
+      const needsEnd = kind === "mission" || punch !== "entry";
+      if (needsStart && !validTime(fields.starttime)) throw new Error("ساعت شروع یا ورود را انتخاب و تأیید کنید (HH:MM).");
+      if (needsEnd && !validTime(fields.endtime)) throw new Error("ساعت پایان یا خروج را انتخاب و تأیید کنید (HH:MM).");
+      if (needsStart && needsEnd && fields.starttime >= fields.endtime) throw new Error("ساعت پایان باید بعد از ساعت شروع باشد.");
+      if (kind === "mission" && !fields.location?.trim()) throw new Error("مکان مأموریت را وارد کنید.");
+      if (!fields.reason?.trim()) throw new Error("شرح علت و توضیحات را وارد کنید.");
       const saved = await api("/attendance/requests", "POST", {
         ...fields,
         date: jalaliToISO(date),
         kind,
-        punch_type: punch,
+        ...(kind === "forgotten" ? {punch_type:punch} : {}),
       });
       setRows((old) => [saved, ...old]);
       form.reset();
       setDate("");
       setMessage("درخواست ثبت شد");
+      if(onSaved){onSaved(saved);navigate("/Home/my-requests");}
     });
   }
   function open(id) {
@@ -116,7 +128,7 @@ export default function AttendanceRequests({ employee, review = false }) {
       <h1>
         {review ? "مدیریت درخواست فراموشی تردد و مأموریت" : "ثبت درخواست"}
       </h1>
-      {error && <p role="alert">{error}</p>}
+      {error && <p ref={feedbackRef} role="alert" style={{color:"#ffb7bf"}}>{error}</p>}
       {message && <p role="status">{message}</p>}
       {!review && (
         <div className={S.card}>
@@ -159,6 +171,7 @@ export default function AttendanceRequests({ employee, review = false }) {
           <form
             key={kind}
             className={S.requestform + " " + S.attendanceForm}
+            noValidate
             onSubmit={submit}
           >
             <label>
@@ -213,7 +226,7 @@ export default function AttendanceRequests({ employee, review = false }) {
               شرح علت و توضیحات
               <textarea name="reason" maxLength={1000} required />
             </label>
-            <button className={btn} disabled={busy}>
+            <button type="submit" className={btn} disabled={busy}>
               ثبت درخواست
             </button>
           </form>

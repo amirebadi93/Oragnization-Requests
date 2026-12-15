@@ -15,6 +15,15 @@ function split(value) {
 export default function TimePicker({name,required=false,value,onValueChange,onFieldChange,label="انتخاب ساعت"}) {
   const inputRef=useRef(null), triggerRef=useRef(null), popupRef=useRef(null);
   const id=useId();
+  const [localValue,setLocalValue]=useState("");
+  const current=value ?? localValue;
+  useEffect(()=>{
+    const el=inputRef.current,form=el?.form;
+    if(!form)return;
+    const reset=()=>{setLocalValue("");el.setCustomValidity("");setOpen(false);};
+    form.addEventListener("reset",reset);
+    return()=>form.removeEventListener("reset",reset);
+  },[]);
   const [open,setOpen]=useState(false),[position,setPosition]=useState({}),[draft,setDraft]=useState(["10","00","AM"]);
   function show() {
     if(open){setOpen(false);return;}
@@ -47,7 +56,7 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
   function choose(i,v){setDraft(old=>old.map((x,j)=>i===j?v:x));}
   function commit(){
     const next=pad(Number(draft[0])%12+(draft[2]==="PM"?12:0))+":"+draft[1];
-    if(value===undefined)inputRef.current.value=next;
+    if(value===undefined)setLocalValue(next);
     inputRef.current.setCustomValidity("");
     onValueChange?.(next);
     onFieldChange?.(inputRef.current);
@@ -65,11 +74,12 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
   }
   return <span className={S.field}>
     <input ref={inputRef} name={name} type="text" inputMode="numeric" dir="ltr"
-      pattern="[0-2][0-9]:[0-5][0-9]" maxLength={5} placeholder="HH:MM"
-      required={required} value={value}
+      pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]" maxLength={5} placeholder="HH:MM"
+      required={required} value={current}
       onChange={e=>{
         const el=e.currentTarget;
         el.setCustomValidity(el.value&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(el.value)?"ساعت را به صورت HH:MM وارد کنید":"");
+        if(value===undefined)setLocalValue(el.value);
         onValueChange?.(el.value);
         onFieldChange?.(el);
       }}
@@ -78,7 +88,7 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
       aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id:undefined} onClick={show}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
     </button>
-    {open&&createPortal(<div ref={popupRef} id={id} role="dialog" aria-label={label} dir="ltr" className={S.popup} style={position}>
+    {open&&createPortal(<div ref={popupRef} id={id} role="dialog" aria-label={label} dir="ltr" className={S.popup} style={position} onClick={e=>e.stopPropagation()}>
       <div className={S.preview}>{draft[0]}:{draft[1]} <small>{draft[2]}</small></div>
       <div className={S.columns}>
         {[hours,minutes,periods].map((options,i)=><div key={i} className={S.group}>
