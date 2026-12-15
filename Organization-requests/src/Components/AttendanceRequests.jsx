@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { api, statuses } from "../api";
 import { formatJalali, jalaliToISO } from "../jalali";
 import JalaliDateInput from "./JalaliDateInput";
+import TimePicker from "./TimePicker";
 import S from "../Styles/Employee.module.css";
 import A from "../Styles/Admin.module.css";
 const titles = { forgotten: "فراموشی ثبت ساعت کاری", mission: "مأموریت" };
@@ -193,13 +194,13 @@ export default function AttendanceRequests({ employee, review = false }) {
             {(kind === "mission" || punch !== "exit") && (
               <label>
                 {kind === "mission" ? "شروع مأموریت" : "ساعت واقعی ورود"}
-                <input name="starttime" type="time" required />
+                <TimePicker name="starttime" required label="انتخاب ساعت شروع یا ورود"/>
               </label>
             )}
             {(kind === "mission" || punch !== "entry") && (
               <label>
                 {kind === "mission" ? "پایان مأموریت" : "ساعت واقعی خروج"}
-                <input name="endtime" type="time" required />
+                <TimePicker name="endtime" required label="انتخاب ساعت پایان یا خروج"/>
               </label>
             )}
             {kind === "mission" && (
@@ -368,11 +369,7 @@ export default function AttendanceRequests({ employee, review = false }) {
               {detail.kind === "mission" && detail.status === "pending_hr" && (
                 <label>
                   پایان مأموریت تأییدشده
-                  <input
-                    type="time"
-                    value={extension}
-                    onChange={(e) => setExtension(e.target.value)}
-                  />
+                  <TimePicker value={extension} onValueChange={setExtension} label="انتخاب پایان مأموریت"/>
                   <small>
                     برای تغییر ساعت، تردد واقعی و توضیحات الزامی است.
                   </small>
@@ -460,11 +457,7 @@ export default function AttendanceRequests({ employee, review = false }) {
                 <label>
                   پایان مأموریت تأییدشده (در صورت تغییر، ساعت تردد واقعی و
                   توضیحات الزامی است)
-                  <input
-                    type="time"
-                    value={extension}
-                    onChange={(e) => setExtension(e.target.value)}
-                  />
+                  <TimePicker value={extension} onValueChange={setExtension} label="انتخاب پایان مأموریت"/>
                 </label>
               )}
               <label>

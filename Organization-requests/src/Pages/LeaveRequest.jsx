@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
 import { jalaliToISO } from "../jalali";
 import JalaliDateInput from "../Components/JalaliDateInput";
+import TimePicker from "../Components/TimePicker";
 
 function LeaveRequest({ onAdd, employee }) {
   const [error, setError] = useState("");
@@ -126,24 +127,12 @@ function LeaveRequest({ onAdd, employee }) {
 
               <label>
                 از ساعت
-                <input
-                  name="starttime"
-                  type="time"
-                  required
-                  onChange={(e) =>
-                    e.currentTarget.form.elements.endtime.setCustomValidity("")
-                  }
-                />
+                <TimePicker name="starttime" required label="انتخاب ساعت شروع" onFieldChange={el=>el.form.elements.endtime.setCustomValidity("")}/>
               </label>
 
               <label>
                 تا ساعت
-                <input
-                  name="endtime"
-                  type="time"
-                  required
-                  onChange={(e) => e.currentTarget.setCustomValidity("")}
-                />
+                <TimePicker name="endtime" required label="انتخاب ساعت پایان"/>
               </label>
             </>
           ) : (
