@@ -4,6 +4,7 @@ import { api, statuses } from "../api";
 import { formatJalali, jalaliToISO } from "../jalali";
 import JalaliDateInput from "./JalaliDateInput";
 import TimePicker from "./TimePicker";
+import {useRequestValidation,validTime} from "../requestValidation";
 import S from "../Styles/Employee.module.css";
 import A from "../Styles/Admin.module.css";
 const titles = { forgotten: "فراموشی ثبت ساعت کاری", mission: "مأموریت" };
@@ -19,6 +20,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
     [note, setNote] = useState(""),
     [extension, setExtension] = useState(""),
     [filter, setFilter] = useState("all");
+  const validation=useRequestValidation();
   const detailsRef = useRef(null);
   const feedbackRef = useRef(null);
   const navigate = useNavigate();
@@ -66,16 +68,18 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
     e.preventDefault();
     const form = e.currentTarget,
       fields = Object.fromEntries(new FormData(form));
+    setError("");
+    setMessage("");
+    const needsStart = kind === "mission" || punch !== "exit";
+    const needsEnd = kind === "mission" || punch !== "entry";
+    if (!date) return validation.reject("date","لطفاً تاریخ را انتخاب کنید.");
+    if (needsStart && !validTime(fields.starttime)) return validation.reject("starttime","ساعت شروع یا ورود را انتخاب و تأیید کنید.");
+    if (needsEnd && !validTime(fields.endtime)) return validation.reject("endtime","ساعت پایان یا خروج را انتخاب و تأیید کنید.");
+    if (needsStart && needsEnd && fields.starttime >= fields.endtime) return validation.reject("endtime","ساعت پایان باید بعد از ساعت شروع باشد.");
+    if (kind === "mission" && !fields.location?.trim()) return validation.reject("location","مکان مأموریت را وارد کنید.");
+    if (!fields.reason?.trim()) return validation.reject("reason","شرح علت و توضیحات را وارد کنید.");
+    validation.clear();
     act(async () => {
-      if (!date) throw new Error("تاریخ را انتخاب کنید");
-      const validTime = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || "");
-      const needsStart = kind === "mission" || punch !== "exit";
-      const needsEnd = kind === "mission" || punch !== "entry";
-      if (needsStart && !validTime(fields.starttime)) throw new Error("ساعت شروع یا ورود را انتخاب و تأیید کنید (HH:MM).");
-      if (needsEnd && !validTime(fields.endtime)) throw new Error("ساعت پایان یا خروج را انتخاب و تأیید کنید (HH:MM).");
-      if (needsStart && needsEnd && fields.starttime >= fields.endtime) throw new Error("ساعت پایان باید بعد از ساعت شروع باشد.");
-      if (kind === "mission" && !fields.location?.trim()) throw new Error("مکان مأموریت را وارد کنید.");
-      if (!fields.reason?.trim()) throw new Error("شرح علت و توضیحات را وارد کنید.");
       const saved = await api("/attendance/requests", "POST", {
         ...fields,
         date: jalaliToISO(date),
@@ -156,6 +160,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
                 key={k}
                 disabled={busy}
                 onClick={() => {
+                  validation.clear();
                   setParams({ type: k });
                   setError("");
                 }}
@@ -170,6 +175,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
           </p>
           <form
             key={kind}
+            ref={validation.formRef}
             className={S.requestform + " " + S.attendanceForm}
             noValidate
             onSubmit={submit}
@@ -186,7 +192,8 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
               name="date"
               label="تاریخ (شمسی)"
               value={date}
-              onChange={setDate}
+              error={validation.errorFor("date")}
+              onChange={v=>{setDate(v);validation.clear("date");}}
             />
             {kind === "forgotten" && (
               <label>
@@ -194,7 +201,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
                 <select
                   className={S.attendanceSelect}
                   value={punch}
-                  onChange={(e) => setPunch(e.target.value)}
+                  onChange={(e) => {setPunch(e.target.value);validation.clear();}}
                 >
                   {Object.entries(punchTitles).map(([k, v]) => (
                     <option key={k} value={k}>
@@ -205,26 +212,28 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
               </label>
             )}
             {(kind === "mission" || punch !== "exit") && (
-              <label>
+              <label {...validation.fieldProps("starttime")}>
                 {kind === "mission" ? "شروع مأموریت" : "ساعت واقعی ورود"}
-                <TimePicker name="starttime" required label="انتخاب ساعت شروع یا ورود"/>
+                <TimePicker name="starttime" required label="انتخاب ساعت شروع یا ورود" error={validation.errorFor("starttime")} onFieldChange={()=>{validation.clear("starttime");validation.clear("endtime");}}/>
               </label>
             )}
             {(kind === "mission" || punch !== "entry") && (
-              <label>
+              <label {...validation.fieldProps("endtime")}>
                 {kind === "mission" ? "پایان مأموریت" : "ساعت واقعی خروج"}
-                <TimePicker name="endtime" required label="انتخاب ساعت پایان یا خروج"/>
+                <TimePicker name="endtime" required label="انتخاب ساعت پایان یا خروج" error={validation.errorFor("endtime")} onFieldChange={()=>validation.clear("endtime")}/>
               </label>
             )}
             {kind === "mission" && (
-              <label>
+              <label {...validation.fieldProps("location")}>
                 مکان مأموریت
-                <input name="location" maxLength={500} required />
+                <input name="location" maxLength={500} required aria-invalid={!!validation.errorFor("location")} aria-describedby={validation.errorFor("location")?"attendance-location-error":undefined} onChange={()=>validation.clear("location")} />
+                {validation.errorFor("location")&&<span id="attendance-location-error" className={S.fieldError} role="alert">{validation.errorFor("location")}</span>}
               </label>
             )}
-            <label>
+            <label {...validation.fieldProps("reason")}>
               شرح علت و توضیحات
-              <textarea name="reason" maxLength={1000} required />
+              <textarea name="reason" maxLength={1000} required aria-invalid={!!validation.errorFor("reason")} aria-describedby={validation.errorFor("reason")?"attendance-reason-error":undefined} onChange={()=>validation.clear("reason")} />
+              {validation.errorFor("reason")&&<span id="attendance-reason-error" className={S.fieldError} role="alert">{validation.errorFor("reason")}</span>}
             </label>
             <button type="submit" className={btn} disabled={busy}>
               ثبت درخواست

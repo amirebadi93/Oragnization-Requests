@@ -646,3 +646,27 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Inline request validation: keep the rest of the form unchanged. */
+.requestform .invalidField {
+  color: #ffb7bf;
+  background: rgba(170, 35, 54, 0.13);
+  border-radius: 10px;
+  outline: 1px solid #ee7183;
+  outline-offset: 4px;
+  scroll-margin-block: 90px;
+}
+.requestform .invalidField::after,
+.requestform .invalidField::before,
+.requestform .invalidField:focus-within::after,
+.requestform .invalidField:focus-within::before {
+  background-color: #ee7183;
+}
+.fieldError {
+  display: block;
+  color: #ffb7bf;
+  font-size: 12px;
+  line-height: 1.8;
+  padding: 5px 8px;
+  overflow-wrap: anywhere;
+}

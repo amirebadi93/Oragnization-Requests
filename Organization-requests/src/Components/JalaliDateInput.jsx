@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import DatePickerModule from "react-multi-date-picker";
 
 import persian from "react-date-object/calendars/persian";
@@ -12,11 +12,13 @@ function JalaliDateInput({
   value,
   onChange,
   required = true,
+  error = "",
 }) {
   const pickerRef = useRef(null);
+  const errorId=useId();
 
   return (
-    <label className={Styles.datefield}>
+    <label data-request-field={name} className={Styles.datefield+(error?" "+Styles.invalidField:"")}>
       {label}
 
       <div className={Styles.dateinputwrap}>
@@ -36,6 +38,8 @@ function JalaliDateInput({
           containerClassName={Styles.datepickercontainer}
           placeholder="۱۴۰۵/۰۹/۲۲"
           required={required}
+          aria-invalid={!!error}
+          aria-describedby={error?errorId:undefined}
         />
 
         <button
@@ -58,6 +62,7 @@ function JalaliDateInput({
           </svg>
         </button>
       </div>
+      {error&&<span id={errorId} role="alert" className={Styles.fieldError}>{error}</span>}
     </label>
   );
 }

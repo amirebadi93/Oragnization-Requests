@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import S from "../Styles/TimePicker.module.css";
+import E from "../Styles/Employee.module.css";
 
 const pad = n => String(n).padStart(2, "0");
 const hours = Array.from({length:12}, (_,i)=>pad(i+1));
@@ -12,7 +13,7 @@ function split(value) {
   return [pad(h%12||12),pad(m),h>=12?"PM":"AM"];
 }
 
-export default function TimePicker({name,required=false,value,onValueChange,onFieldChange,label="انتخاب ساعت"}) {
+export default function TimePicker({name,required=false,value,onValueChange,onFieldChange,error="",label="انتخاب ساعت"}) {
   const inputRef=useRef(null), triggerRef=useRef(null), popupRef=useRef(null);
   const id=useId();
   const [localValue,setLocalValue]=useState("");
@@ -75,7 +76,7 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
   return <span className={S.field}>
     <input ref={inputRef} name={name} type="text" inputMode="numeric" dir="ltr"
       pattern="(?:[01][0-9]|2[0-3]):[0-5][0-9]" maxLength={5} placeholder="HH:MM"
-      required={required} value={current}
+      required={required} value={current} aria-invalid={!!error} aria-describedby={error?id+"-error":undefined}
       onChange={e=>{
         const el=e.currentTarget;
         el.setCustomValidity(el.value&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(el.value)?"ساعت را به صورت HH:MM وارد کنید":"");
@@ -102,5 +103,6 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
       </div>
       <div className={S.actions} dir="rtl"><button type="button" onClick={commit}>تأیید</button><button type="button" onClick={()=>{setOpen(false);triggerRef.current?.focus()}}>لغو</button></div>
     </div>,document.body)}
+    {error&&<span id={id+"-error"} role="alert" className={E.fieldError}>{error}</span>}
   </span>;
 }
