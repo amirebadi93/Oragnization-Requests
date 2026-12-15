@@ -20,11 +20,18 @@
 .action { margin: 8px 0; padding: 6px 0; border-top: 1px solid #ddd; }
 .audit small { display:block; margin-top:10px; color:#444; }
 @media print {
-  html:has(.overlay),body:has(.overlay) { height:auto !important; min-height:0 !important; }
-  .overlay.overlay { position: static; width:210mm; height:auto; min-height:0; overflow:visible; padding:0; background:white; }
-  .sheet { width:210mm; min-height:0; box-shadow:none; margin:0; }
+  /* Admin's legacy print rule hides every body descendant. Restore only this portal. */
+  html:has(body > .overlay), body:has(> .overlay) {
+    height:auto !important;
+    min-height:0 !important;
+    overflow:visible !important;
+  }
+  body:has(> .overlay) > *:not(.overlay) { display:none !important; }
+  body > .overlay, body > .overlay * { visibility:visible !important; }
+  .overlay.overlay { position:static; inset:auto; display:block; width:210mm; height:auto; min-height:0; overflow:visible; padding:0; background:white; color:#111; }
+  .sheet { width:190mm; max-width:190mm; min-height:0; box-shadow:none; margin:8mm auto 0; }
   .template { break-inside:avoid; }
-  .audit { margin: 2mm 9mm 0; padding: 3mm 0 8mm; font-size: 9pt; }
+  .audit { margin: 2mm 4mm 0; padding: 3mm 0 8mm; font-size: 9pt; }
   .audit h2 { font-size: 11pt; }
   .action { break-inside:avoid; }
   .sheet,.sheet * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }

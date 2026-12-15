@@ -21,7 +21,7 @@ export default function AttendancePrint({request:r,onClose}) {
     if(value==null||value==="")return null;
     const valueString=String(value);
     const size=opts.size||Math.max(5,Math.min(10,width/(Math.max(1,valueString.length)*0.58)));
-    return <span key={key} className={S.field} title={valueString} style={{left:x/w*100+"%",top:y/h*100+"%",width:width/w*100+"%",fontSize:size/w*100+"cqw",background:opts.clear?"white":undefined,textAlign:opts.align||"center"}}>{valueString}</span>;
+    return <span key={key} className={S.field} title={valueString} style={{left:x/w*100+"%",top:y/h*100+"%",width:width/w*100+"%",fontSize:size/w*100+"cqw",background:opts.clear?"white":undefined,textAlign:opts.align||"center",fontWeight:opts.bold?700:undefined}}>{valueString}</span>;
   }
   function mark(key,x,y,size=9) {
     return <span key={key} className={S.mark} style={{left:x/w*100+"%",top:y/h*100+"%",width:size/w*100+"%",fontSize:size/w*100+"cqw"}}>✓</span>;
@@ -51,8 +51,8 @@ export default function AttendancePrint({request:r,onClose}) {
     field("head-note",head?.note,192.2,342.5,285.1,cover),
     field("head",head?.name,310,364.5,150),
     field("head-position",head?.position,55,365,125),
-    field("repair-reject-label","تأیید نمی‌شود □",94,319.8,74,{clear:true,size:9}),
-    head?.decision==="approve"?mark("approve",387.2,320,7):head?.decision==="reject"?field("reject-tick","✓",94,319.8,12,{size:10}):null,
+    field("repair-reject-label",head?.decision==="reject"?"تأیید نمی‌شود ☑":"تأیید نمی‌شود □",85,319.8,90,{clear:true,size:9.5,bold:true}),
+    head?.decision==="approve"?mark("approve",387.2,320,7):null,
     r.punch_type==="entry"?mark("type-entry",490.2,192,7):r.punch_type==="exit"?mark("type-exit",392.7,192,7):r.punch_type==="both"?mark("type-both",268,192,7):null,
   ];
   return createPortal(<div className={P.overlay+" "+S.overlay} role="dialog" aria-modal="true" aria-label="پیش نمایش چاپ" onKeyDown={e=>{if(e.key==="Escape")onClose();}}>
