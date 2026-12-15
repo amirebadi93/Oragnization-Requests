@@ -1,4 +1,5 @@
 import { useState,useRef,useEffect } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../api";
 import { formatJalali,jalaliToISO } from "../jalali";
 import JalaliDateInput from "./JalaliDateInput";
@@ -8,7 +9,7 @@ import S from "../Styles/Admin.module.css";
 import R from "../Styles/HRReports.module.css";
 
 export default function HRReports({users,departments}){
- const initial=currentMonth(),[mode,setMode]=useState("daily"),[range,setRange]=useState("month"),[year,setYear]=useState(initial.year),[month,setMonth]=useState(initial.month),[start,setStart]=useState(initial.year+"/"+initial.month+"/01"),[end,setEnd]=useState(initial.year+"/"+initial.month+"/"+initial.day),[department,setDepartment]=useState(""),[ids,setIds]=useState([]),[all,setAll]=useState(false),[search,setSearch]=useState(""),[data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const initial=currentMonth(),[mode,setMode]=useState("daily"),[range,setRange]=useState("month"),[year,setYear]=useState(initial.year),[month,setMonth]=useState(initial.month),[start,setStart]=useState(initial.year+"/"+initial.month+"/01"),[end,setEnd]=useState(initial.year+"/"+initial.month+"/"+initial.day),[department,setDepartment]=useState(""),[ids,setIds]=useState([]),[all,setAll]=useState(false),[search,setSearch]=useState(""),[data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[printing,setPrinting]=useState(false);
  const resultRef=useRef(null);
  useEffect(()=>{if(data)resultRef.current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});},[data]);
  const selectable=users.filter(u=>u.punch_id!=="SYSTEM-ADMIN"&&(!department||String(u.department_id)===department));
@@ -54,9 +55,15 @@ export default function HRReports({users,departments}){
   {data&&<div ref={resultRef} className={R.result}>
    <div className={R.actions}><h3>{data.mode==="daily"?"گزارش روزانه":"گزارش ماهانه"}</h3><span>{formatJalali(data.start)} تا {formatJalali(data.end)} — {data.employeeCount} نفر</span></div>
    <p className={R.notice}>کسری نهایی فقط با تاریخ همکاری و پوشش تأییدشده محاسبه می‌شود؛ روز جاری و تردد ناقص قطعی نیستند. حضور، فاصله اولین و آخرین تردد است و اضافه‌کاری نیاز به تأیید دارد.</p>
-   <div className={R.actions}><button type="button" disabled={!data.rows.length} onClick={()=>downloadWorkbook(data.mode==="daily"?[...heads,"کسری برآوردی","وضعیت"]:heads,data.rows.map(r=>data.mode==="daily"?[...rowValues(r,data.mode,true),{minutes:r.estimatedAbsence},r.finalAbsence==null?"مقدماتی":"محاسبه شده"]:rowValues(r,data.mode,true)),"Nadia-HR-"+data.mode+"-"+data.start+"-"+data.end)}>خروجی اکسل (.xlsx)</button><button type="button" disabled={!data.rows.length} onClick={()=>window.print()}>چاپ گزارش</button></div>
-   <article className={R.printReport} dir="rtl"><header><h2>هلدینگ نادیا — {data.mode==="daily"?"گزارش روزانه کارکرد":"گزارش ماهانه کارکرد"}</h2><p>{formatJalali(data.start)} تا {formatJalali(data.end)} — {data.employeeCount} نفر</p><p>مقادیر مقدماتی قطعی نیستند. «—» به معنی داده نامشخص است. مدت‌ها به ساعت:دقیقه نمایش داده شده‌اند.</p></header>
+   <div className={R.actions}><button type="button" disabled={!data.rows.length} onClick={()=>downloadWorkbook(data.mode==="daily"?[...heads,"کسری برآوردی","وضعیت"]:heads,data.rows.map(r=>data.mode==="daily"?[...rowValues(r,data.mode,true),{minutes:r.estimatedAbsence},r.finalAbsence==null?"مقدماتی":"محاسبه شده"]:rowValues(r,data.mode,true)),"Nadia-HR-"+data.mode+"-"+data.start+"-"+data.end)}>خروجی اکسل (.xlsx)</button><button type="button" disabled={!data.rows.length} onClick={()=>setPrinting(true)}>چاپ گزارش</button></div>
+   <article className={R.reportTable} dir="rtl"><header><h2>هلدینگ نادیا — {data.mode==="daily"?"گزارش روزانه کارکرد":"گزارش ماهانه کارکرد"}</h2><p>{formatJalali(data.start)} تا {formatJalali(data.end)} — {data.employeeCount} نفر</p><p>مقادیر مقدماتی قطعی نیستند. «—» به معنی داده نامشخص است. مدت‌ها به ساعت:دقیقه نمایش داده شده‌اند.</p></header>
    <div className={R.tablewrap}><table><thead><tr>{heads.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{values.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div>{!values.length&&<p>رکوردی در این بازه وجود ندارد.</p>}</article>
+   {printing&&createPortal(<div className={R.printOverlay} role="dialog" aria-modal="true" aria-label="پیش نمایش چاپ گزارش" onKeyDown={e=>{if(e.key==="Escape")setPrinting(false)}}>
+    <div className={R.printToolbar}><strong>پیش نمایش چاپ گزارش</strong><button type="button" onClick={()=>window.print()}>چاپ گزارش</button><button type="button" onClick={()=>setPrinting(false)}>بستن</button></div>
+    <article className={R.reportPaper} dir="rtl"><header><h2>هلدینگ نادیا — {data.mode==="daily"?"گزارش روزانه کارکرد":"گزارش ماهانه کارکرد"}</h2><p>{formatJalali(data.start)} تا {formatJalali(data.end)} — {data.employeeCount} نفر</p><p>مقادیر مقدماتی قطعی نیستند. «—» به معنی داده نامشخص است. مدت‌ها به ساعت:دقیقه نمایش داده شده‌اند.</p></header>
+   <div className={R.tablewrap}><table><thead><tr>{heads.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{values.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div>{!values.length&&<p>رکوردی در این بازه وجود ندارد.</p>}</article>
+   </div>,document.body)}
+
   </div>}
  </section>
 }

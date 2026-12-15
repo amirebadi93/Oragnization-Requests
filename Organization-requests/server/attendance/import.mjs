@@ -1,4 +1,4 @@
-import { recordSnapshot } from "./coverage.mjs";
+import { recordSnapshot, invalidateChangedCoverage } from "./coverage.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -72,6 +72,7 @@ export function importRows(db, rows, snapshot = null) {
     matched: 0,
     unmatched: 0,
   };
+  const changedDates=new Set();
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const r of records) {
@@ -81,6 +82,7 @@ export function importRows(db, rows, snapshot = null) {
       if (!old) {
         insert.run(uid, r.badge, r.time, r.device, r.key, r.raw);
         result.inserted++;
+        changedDates.add(r.time.slice(0,10));
       } else if (
         old.user_id !== uid ||
         old.device_id !== r.device ||
@@ -88,8 +90,10 @@ export function importRows(db, rows, snapshot = null) {
       ) {
         update.run(uid, r.device, r.raw, old.id);
         result.updated++;
+        changedDates.add(r.time.slice(0,10));
       } else result.unchanged++;
     }
+    invalidateChangedCoverage(db,changedDates);
     recordSnapshot(db,snapshot,rows);
     db.prepare(
       "INSERT INTO audit_log(actor_id,action,target) VALUES (NULL,'attendance.import',?)",

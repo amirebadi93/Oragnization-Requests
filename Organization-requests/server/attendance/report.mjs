@@ -21,10 +21,11 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
   let end=start;
   while(monthKey(nextDay(end))===key&&nextDay(end)<=asOf)end=nextDay(end);
   const employment= db.prepare("SELECT start_date,end_date FROM employment_periods WHERE user_id=?").get(userId);
-  const coverageDays=new Map(all("SELECT date,verified FROM attendance_coverage WHERE date BETWEEN ? AND ?",start,end).map(x=>[x.date,x.verified===1]));
+  const coverageDays=new Map(all("SELECT date,verified,snapshot_complete,stale_count FROM attendance_coverage WHERE date BETWEEN ? AND ?",start,end).map(x=>[x.date,x.verified===1&&x.snapshot_complete===1&&x.stale_count===0]));
   const events=all("SELECT occurred_at,direction,source,raw_status FROM attendance_events WHERE user_id=? AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at",userId,start+" 00:00:00",nextDay(end)+" 00:00:00").map(normalizedEvent);
   const leaves=all("SELECT id,type,date,enddate,starttime,endtime,leavetype,status FROM requests WHERE user_id=? AND date<=? AND enddate>=? ORDER BY date,id",userId,end,start);
   const missions=all("SELECT id,date,starttime,endtime,approved_starttime,approved_endtime,location,status FROM attendance_requests WHERE user_id=? AND kind='mission' AND date BETWEEN ? AND ? ORDER BY date,id",userId,start,end);
+  const corrections=all("SELECT id,date,punch_type,status FROM attendance_requests WHERE user_id=? AND kind='forgotten' AND date BETWEEN ? AND ?",userId,start,end);
   const holidays=all("SELECT date,name FROM holidays WHERE date BETWEEN ? AND ?",start,end);
   const holidayDates=holidays.map(h=>h.date);
   const rows=[];
@@ -34,18 +35,21 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
     const dayMissions=missions.filter(q=>q.date===date);
     const calculation=calculateDay({date,events:punches,leaves:dayLeaves,missions:dayMissions.map(q=>({...q,starttime:q.approved_starttime||q.starttime,endtime:q.approved_endtime||q.endtime})),holidays:holidayDates});
     const observed=calculation.punchCount>0, ongoing=date===asOf;
+    const pending=[...dayLeaves,...dayMissions,...corrections.filter(q=>q.date===date)].some(q=>q.status==="pending_head"||q.status==="pending_hr");
+    const invalidOnly=!observed&&punches.some(p=>p.invalid);
     const completePair=observed&&!calculation.incomplete;
     const off=calculation.required===0;
     const employed=employment?date>=employment.start_date&&(!employment.end_date||date<=employment.end_date):null;
     const verified=coverageDays.get(date)===true;
     const fullyExcused=!off&&!observed&&calculation.absence===0;
-    const definitive=!ongoing&&employed===true&&!calculation.incomplete&&(off||verified);
-    const estimable=!ongoing&&employed!==false&&!calculation.incomplete&&(completePair||fullyExcused||definitive);
-    const state=employed===false?"outside":ongoing?"ongoing":calculation.incomplete?"incomplete":off?"off":completePair?"recorded":fullyExcused?"excused":definitive?"absent":"unknown";
+    const definitive=!ongoing&&employed===true&&!calculation.incomplete&&!invalidOnly&&!pending&&(off||verified);
+    const estimable=!ongoing&&employed!==false&&!calculation.incomplete&&!invalidOnly&&(completePair||fullyExcused||definitive);
+    const state=employed===false?"outside":ongoing?"ongoing":calculation.incomplete||invalidOnly?"incomplete":off?"off":completePair?"recorded":fullyExcused?"excused":definitive?"absent":"unknown";
     rows.push({...calculation,state,holiday:holidays.find(h=>h.date===date)?.name||null,employed,definitive,
+      incomplete:calculation.incomplete||invalidOnly,pending,
       required:employed===true&&!ongoing?calculation.required:employed===false?0:null,
       entry:calculation.punchCount===1&&punches.filter(p=>!p.invalid)[0]?.direction==="unknown"?null:calculation.entry,
-      presence:completePair?calculation.presence:observed?null:off||definitive?0:null,
+      presence:completePair?calculation.presence:observed||invalidOnly?null:off||definitive?0:null,
       late:estimable?calculation.late:off&&!ongoing?0:null,
       absence:estimable?calculation.absence:off&&!ongoing?0:null,
       overtime:completePair&&!ongoing?calculation.overtime:off&&!observed?0:null,
@@ -60,15 +64,15 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
   const estimates=new Map(summary.rows.map(r=>[r.date,r]));
   let priorUncertain=false;
   const resultRows=rows.map(r=>{
-    if(r.employed!==false&&r.state!=="off"&&!r.definitive)priorUncertain=true;
+    if(r.employed!==false&&r.required!==0&&r.state!=="off"&&!r.definitive)priorUncertain=true;
     const estimate=estimates.get(r.date);
     const finalAbsence=r.definitive&&!priorUncertain?estimate?.finalAbsence??null:null;
     return {...r,allowance:estimate?.allowance??null,estimatedAbsence:estimate?.finalAbsence??null,finalAbsence};
   });
-  const sum=field=>resultRows.filter(r=>r.employed!==false).reduce((n,r)=>n+(r[field]??0),0);
+  const sum=field=>resultRows.filter(r=>r.employed!==false&&r.state!=="ongoing").reduce((n,r)=>n+(r[field]??0),0);
   const relevant=resultRows.filter(r=>r.employed!==false&&r.state!=="off"&&r.state!=="ongoing");
   const provisional=!employment||relevant.some(r=>r.finalAbsence===null);
-  return {month:key,start,end,asOf,employment:employment||null,coverage:relevant.length&&relevant.every(r=>r.coverage==="verified")?"verified":"unverified",provisional,graceLimit:MONTHLY_GRACE,
+  return {month:key,start,end,asOf,employment:employment||null,coverage:relevant.length&&relevant.every(r=>r.coverage==="verified")?"verified":"unverified",provisional,ongoing:resultRows.some(r=>r.state==="ongoing"),graceLimit:MONTHLY_GRACE,
     totals:{required:employment?sum("required"):null,presence:sum("presence"),leave:sum("leave"),mission:sum("mission"),overtime:sum("overtime"),late:sum("late"),allowance:sum("allowance"),estimatedAbsence:sum("estimatedAbsence"),finalAbsence:provisional?null:sum("finalAbsence"),unknownDays:rows.filter(r=>r.state==="unknown").length,incompleteDays:rows.filter(r=>r.incomplete).length,observedDays:rows.filter(r=>r.punchCount>0).length},
     rows:resultRows};
 }

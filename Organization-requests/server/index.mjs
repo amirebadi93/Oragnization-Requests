@@ -347,7 +347,7 @@ const server = http.createServer(async (req, res) => {
     }
     if(path==="/api/admin/attendance/settings"&&method==="GET"){
       if(!hr(a))fail(403,"دسترسی غیرمجاز");
-      return response(res,200,{employment:all("SELECT user_id,start_date,end_date FROM employment_periods"),coverage:all("SELECT date,imported_at,verified,note,verified_at FROM attendance_coverage ORDER BY date DESC LIMIT 366")});
+      return response(res,200,{employment:all("SELECT user_id,start_date,end_date FROM employment_periods"),coverage:all("SELECT date,imported_at,verified,note,verified_at,snapshot_complete,stale_count FROM attendance_coverage ORDER BY date DESC LIMIT 366")});
     }
     if(path==="/api/admin/attendance/employment"&&method==="POST"){
       if(!manager(a))fail(403,"دسترسی غیرمجاز");

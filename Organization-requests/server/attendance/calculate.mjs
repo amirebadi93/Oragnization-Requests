@@ -87,12 +87,19 @@ export function calculateDay({
       };
     })
     .sort((a, b) => a.time.localeCompare(b.time));
-  const distinct = [...new Map(punches.map((p) => [p.time, p])).values()];
+  const byTime=new Map();
+  let conflicting=false;
+  for(const p of punches){
+    const old=byTime.get(p.time);
+    if(old&&old.direction!=="unknown"&&p.direction!=="unknown"&&old.direction!==p.direction)conflicting=true;
+    if(!old||old.direction==="unknown")byTime.set(p.time,p);
+  }
+  const distinct=[...byTime.values()];
   const first = distinct[0],
     last = distinct.at(-1);
   // A5 directions are unreliable; explicit correction directions are retained.
   const incomplete =
-    distinct.length === 1 ||
+    conflicting || distinct.length === 1 ||
     (distinct.length > 1 &&
       (first.direction === "exit" || last.direction === "entry"));
   const presence =
@@ -111,11 +118,10 @@ export function calculateDay({
       ? [shift[0], Math.min(first.minute, shift[1])]
       : null;
   // Do not automatically excuse a late return after a mission.
-  const firstMission = missionIn.some(([a]) => lateWindow && a < lateWindow[1]);
-  const late =
-    lateWindow && lateWindow[1] > lateWindow[0] && !firstMission
-      ? lateWindow[1] - lateWindow[0] - sum(clip(leaveIn, lateWindow))
-      : 0;
+  const arrivalWindow=lateWindow&&[lateWindow[0],Math.min(lateWindow[1],...missionIn.filter(([a])=>a<lateWindow[1]).map(([a])=>a))];
+  const late=arrivalWindow&&arrivalWindow[1]>arrivalWindow[0]
+    ? arrivalWindow[1]-arrivalWindow[0]-sum(clip(leaveIn,arrivalWindow))
+    : 0;
   return {
     date,
     required,

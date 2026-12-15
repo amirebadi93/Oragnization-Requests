@@ -25,8 +25,8 @@ export function hrReport(db,b,asOf=today()){
   const rows=months.flatMap(m=>m.rows).filter(r=>r.date>=b.start&&r.date<=b.end&&r.employed!==false);
   if(b.mode==="daily")for(const row of rows)result.push({user,...row});
   else{
-   const sum=k=>rows.reduce((n,r)=>n+(r[k]??0),0);
    const completed=rows.filter(r=>r.state!=="ongoing");
+   const sum=k=>completed.reduce((n,r)=>n+(r[k]??0),0);
    const provisional=!months[0].employment||completed.some(r=>r.state!=="off"&&r.finalAbsence===null);
    result.push({user,required:months[0].employment?sum("required"):null,presence:sum("presence"),leave:sum("leave"),mission:sum("mission"),overtime:sum("overtime"),late:sum("late"),allowance:sum("allowance"),estimatedAbsence:sum("estimatedAbsence"),finalAbsence:provisional?null:sum("finalAbsence"),provisional,unknownDays:completed.filter(r=>r.state==="unknown").length,incompleteDays:completed.filter(r=>r.incomplete).length,ongoing:rows.some(r=>r.state==="ongoing")});
   }

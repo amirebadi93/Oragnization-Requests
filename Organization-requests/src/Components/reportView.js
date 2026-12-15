@@ -23,7 +23,7 @@ export function rowValues(r,mode,excel=false){
   const status=stateNames[r.state]||r.state;
   const deficit=r.finalAbsence!=null?r.finalAbsence:r.estimatedAbsence;
   const display=deficit==null?status:r.finalAbsence==null?duration(deficit)+" (برآوردی)":duration(deficit);
-  const note=[requestDescription(r),status,r.coverage==="verified"?"پوشش تأیید شده":"پوشش تأیید نشده"].join("؛ ");
+  const note=[requestDescription(r),status,r.pending?"درخواست در انتظار بررسی":"",r.coverage==="verified"?"پوشش تأیید شده":"پوشش تأیید نشده"].filter(Boolean).join("؛ ");
   return [r.user.name,formatJalali(r.date),time(r.entry)||"—",time(r.exit)||"—",d(r.presence,excel),note,excel?d(r.finalAbsence,excel):display];
  }
  return [r.user.name,r.user.department||"—",...["required","presence","leave","mission","late","allowance","estimatedAbsence","finalAbsence","overtime"].map(k=>d(r[k],excel)),r.incompleteDays,r.unknownDays,r.provisional?"مقدماتی":r.ongoing?"تا پایان روز قبل":"محاسبه شده"];
