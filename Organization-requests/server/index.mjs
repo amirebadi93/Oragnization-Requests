@@ -1,3 +1,5 @@
+import { employment, verifyCoverage } from "./attendance/coverage.mjs";
+import { hrReport } from "./attendance/hr-report.mjs";
 import { attendanceMonth } from "./attendance/report.mjs";
 import { attendanceRequests } from "./attendance/requests.mjs";
 import { ledger, cost, today } from "./leave.mjs";
@@ -338,6 +340,26 @@ const server = http.createServer(async (req, res) => {
         });
         return response(res, 200, result);
       }
+    }
+    if(path==="/api/admin/attendance/report"&&method==="POST"){
+      if(!hr(a))fail(403,"دسترسی غیرمجاز");
+      return response(res,200,hrReport(db,b));
+    }
+    if(path==="/api/admin/attendance/settings"&&method==="GET"){
+      if(!hr(a))fail(403,"دسترسی غیرمجاز");
+      return response(res,200,{employment:all("SELECT user_id,start_date,end_date FROM employment_periods"),coverage:all("SELECT date,imported_at,verified,note,verified_at FROM attendance_coverage ORDER BY date DESC LIMIT 366")});
+    }
+    if(path==="/api/admin/attendance/employment"&&method==="POST"){
+      if(!manager(a))fail(403,"دسترسی غیرمجاز");
+      const id=int(b.user_id),target=user(id);
+      if(!target||target.id===a.id||!roleAllowed(a,target.kind))fail(403,"دسترسی غیرمجاز");
+      tx(()=>{employment(db,id,b,a.id);audit(a,"attendance.employment",JSON.stringify({id,start:b.start,end:b.end||null}));});
+      return response(res,200,{ok:true});
+    }
+    if(path==="/api/admin/attendance/coverage"&&method==="POST"){
+      if(!manager(a))fail(403,"دسترسی غیرمجاز");
+      tx(()=>{verifyCoverage(db,b,a.id);audit(a,"attendance.coverage",JSON.stringify(b));});
+      return response(res,200,{ok:true});
     }
     if (path === "/api/attendance/month" && method === "GET") {
       const month = new URL(req.url,"http://localhost").searchParams.get("month");

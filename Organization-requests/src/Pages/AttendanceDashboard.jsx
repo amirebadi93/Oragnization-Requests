@@ -9,7 +9,7 @@ const fa=n=>Number(n).toLocaleString("fa-IR",{useGrouping:false});
 const duration=n=>n==null?"—":fa(Math.floor(n/60))+" ساعت "+fa(n%60)+" دقیقه";
 const short=n=>n==null?"—":fa(Math.floor(n/60))+":"+String(n%60).padStart(2,"0").replace(/[0-9]/g,x=>"۰۱۲۳۴۵۶۷۸۹"[Number(x)]);
 const clock=t=>t?t.slice(0,5):"—";
-const labels={ongoing:"روز جاری",recorded:"تردد ثبت شده",incomplete:"تردد ناقص",off:"تعطیل",excused:"پوشش کامل مجاز",unknown:"داده تأیید نشده"};
+const labels={ongoing:"روز جاری",recorded:"تردد ثبت شده",incomplete:"تردد ناقص",off:"تعطیل",excused:"پوشش کامل مجاز",unknown:"داده تأیید نشده",outside:"خارج از دوره همکاری",absent:"بدون تردد تأیید شده"};
 const nowMonth=()=>{
  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",timeZone:"Asia/Tehran"}).formatToParts(new Date()).map(p=>[p.type,p.value]));
  return parts.year+"-"+parts.month.padStart(2,"0");
@@ -44,14 +44,14 @@ export default function AttendanceDashboard(){
   {error&&<div role="alert" className={A.warning}>{error}</div>}
   {!data&&!error&&<p role="status">در حال دریافت اطلاعات...</p>}
   {data&&<>
-   <div className={A.warning}>اطلاعات فعلاً مقدماتی است. پوشش کامل همگام‌سازی دستگاه و تاریخ شروع کار هنوز تعیین نشده؛ روزهای بدون تردد، غیبت محسوب نمی‌شوند. کسری و تأخیر فقط برآورد سوابق قابل محاسبه است.</div>
+   {data.provisional&&<div className={A.warning}>گزارش مقدماتی است؛ روزهای فاقد پوشش تأیید شده یا تاریخ همکاری، قطعی محسوب نمی‌شوند.</div>}
    <div className={A.metrics}>{[
     ["حضور ثبت‌شده",t.presence,"از اولین تا آخرین تردد معتبر"],
     ["پوشش مرخصی",t.leave,"بدون هم‌پوشانی با حضور"],
     ["پوشش مأموریت",t.mission,"بدون هم‌پوشانی با حضور و مرخصی"],
     ["اضافه‌کاری احتمالی",t.overtime,"خارج از ساعات کاری"],
     ["تأخیر ورود برآوردی",t.late,"روزهای قابل محاسبه"],
-    ["کسری کار برآوردی",t.estimatedAbsence,"پس از مهلت مجاز؛ غیرقطعی"]
+    [data.provisional?"کسری کار برآوردی":"کسری کار",data.provisional?t.estimatedAbsence:t.finalAbsence,"پس از مهلت مجاز"]
    ].map(([label,value,note])=><div key={label} className={S.card+" "+A.metric}><p>{label}</p><h2>{duration(value)}</h2><small>{note}</small></div>)}</div>
    <div className={S.card}><div className={A.graceHead}><div><h2>مهلت مجاز تأخیر ماهانه</h2><p>مصرف برآوردی بر اساس سوابق قابل محاسبه</p></div><strong>{fa(t.allowance)} / {fa(data.graceLimit)} دقیقه</strong></div><div className={A.track} role="progressbar" aria-label="مهلت مصرف شده" aria-valuenow={t.allowance} aria-valuemax={data.graceLimit} aria-valuemin={0}><div style={{width:Math.min(100,t.allowance/data.graceLimit*100)+"%"}}/></div><p>{fa(Math.max(0,data.graceLimit-t.allowance))} دقیقه باقی‌مانده (برآوردی)</p></div>
    <div className={A.info}><span>{fa(t.observedDays)} روز دارای تردد</span><span>{fa(t.incompleteDays)} روز تردد ناقص</span><span>{fa(t.unknownDays)} روز بدون داده تأییدشده</span></div>

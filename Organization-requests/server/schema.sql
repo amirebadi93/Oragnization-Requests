@@ -42,3 +42,6 @@ CREATE TABLE IF NOT EXISTS attendance_request_actions(
 );
 CREATE INDEX IF NOT EXISTS attendance_requests_owner ON attendance_requests(user_id,date);
 CREATE INDEX IF NOT EXISTS attendance_requests_head ON attendance_requests(head_user_id,status);
+
+CREATE TABLE IF NOT EXISTS employment_periods(user_id INTEGER PRIMARY KEY REFERENCES users(id),start_date TEXT NOT NULL,end_date TEXT,actor_id INTEGER NOT NULL REFERENCES users(id),updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,CHECK(end_date IS NULL OR end_date>=start_date));
+CREATE TABLE IF NOT EXISTS attendance_coverage(date TEXT PRIMARY KEY,imported_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0 CHECK(verified IN(0,1)),note TEXT,actor_id INTEGER REFERENCES users(id),verified_at TEXT);

@@ -2,6 +2,8 @@ import LeavePrint from "../Components/LeavePrint";
 import AttendanceRequests from "../Components/AttendanceRequests";
 import AdminSidebar from "../Components/AdminSidebar";
 import RequestDetails from "../Components/RequestDetails";
+import HRReports from "../Components/HRReports";
+import AttendanceSettings from "../Components/AttendanceSettings";
 import AdminLeave from "../Components/AdminLeave";
 import { formatJalali } from "../jalali";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -240,6 +242,8 @@ export default function Admin({ employee, onLogout }) {
           </section>
         )}
         {tab === "attendance" && <AttendanceRequests key={employee.id} employee={employee} review />}
+        {tab === "reports" && hr && <HRReports users={users} departments={meta.departments}/>}
+        {tab === "attendance-settings" && manager && <AttendanceSettings users={users.filter(u=>u.id!==employee.id&&allowed(u.kind))}/>}
         {tab === "leave" && hr && (
           <AdminLeave users={users} manager={manager} />
         )}

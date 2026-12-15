@@ -1,3 +1,4 @@
+import { recordSnapshot } from "./coverage.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -47,7 +48,7 @@ export function normalize(row) {
     raw: JSON.stringify(raw),
   };
 }
-export function importRows(db, rows) {
+export function importRows(db, rows, snapshot = null) {
   if (!Array.isArray(rows) || rows.length > 1000000)
     throw new Error("Expected array of attendance records");
   const records = rows.map(normalize);
@@ -89,6 +90,7 @@ export function importRows(db, rows) {
         result.updated++;
       } else result.unchanged++;
     }
+    recordSnapshot(db,snapshot,rows);
     db.prepare(
       "INSERT INTO audit_log(actor_id,action,target) VALUES (NULL,'attendance.import',?)",
     ).run(JSON.stringify(result));
@@ -116,7 +118,9 @@ if (
     const db = new DatabaseSync(path);
     try {
       db.exec("PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000");
-      console.log(JSON.stringify(importRows(db, rows), null, 2));
+      const envelope=Array.isArray(rows)?null:rows;
+      if(envelope&&(envelope.version!==1||!envelope.snapshot||!Array.isArray(envelope.rows)))throw new Error("Invalid snapshot envelope");
+      console.log(JSON.stringify(importRows(db,envelope?envelope.rows:rows,envelope?.snapshot),null,2));
     } finally {
       db.close();
     }

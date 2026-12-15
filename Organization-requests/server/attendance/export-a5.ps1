@@ -6,9 +6,11 @@ param(
     [Parameter(Mandatory=$true)][datetime]$End,
     [Parameter(Mandatory=$true)][string]$OutputPath,
     [Parameter(Mandatory=$true)][pscredential]$Credential,
+    [switch]$FullDaySnapshot,
     [string]$A5Directory = 'C:\Program Files (x86)\5ThD Systems\A5 v1.17.6'
 )
 $ErrorActionPreference = 'Stop'
+if ($FullDaySnapshot -and ($Start.TimeOfDay.TotalSeconds -ne 0 -or $End.TimeOfDay.TotalSeconds -ne 0)) { throw 'Full day snapshot requires midnight boundaries.' }
 if ($End -le $Start) { throw 'End must be after Start (exclusive end).' }
 if (-not [IO.Path]::IsPathRooted($OutputPath)) { throw 'Use an absolute output path.' }
 [void][Reflection.Assembly]::LoadFrom((Join-Path $A5Directory 'mysql.data.dll'))
@@ -55,7 +57,11 @@ $dir = Split-Path -Parent $OutputPath
 if (-not (Test-Path -LiteralPath $dir -PathType Container)) { throw 'Create a protected destination directory first.' }
 $tmp = "$OutputPath.$([guid]::NewGuid().ToString('N')).tmp"
 try {
-    $json = ConvertTo-Json -InputObject ($rows.ToArray()) -Depth 4 -Compress
+    $payload = $rows.ToArray()
+    if ($FullDaySnapshot) {
+        $payload = [ordered]@{ version=1; snapshot=[ordered]@{start=$Start.ToString('yyyy-MM-dd',$culture);end=$End.ToString('yyyy-MM-dd',$culture)}; rows=$rows.ToArray() }
+    }
+    $json = ConvertTo-Json -InputObject $payload -Depth 6 -Compress
     [IO.File]::WriteAllText($tmp,$json,(New-Object Text.UTF8Encoding($false)))
     if ([IO.File]::Exists($OutputPath)) { [IO.File]::Replace($tmp,$OutputPath,$null) } else { [IO.File]::Move($tmp,$OutputPath) }
     Write-Output "Exported $($rows.Count) attendance records."
