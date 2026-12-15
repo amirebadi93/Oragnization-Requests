@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api,statuses } from "../api";
 import { formatJalali } from "../jalali";
 import S from "../Styles/Employee.module.css";
 import A from "../Styles/AttendanceDashboard.module.css";
 const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
-const fa=n=>Number(n).toLocaleString("fa-IR");
+const fa=n=>Number(n).toLocaleString("fa-IR",{useGrouping:false});
 const duration=n=>n==null?"—":fa(Math.floor(n/60))+" ساعت "+fa(n%60)+" دقیقه";
 const short=n=>n==null?"—":fa(Math.floor(n/60))+":"+String(n%60).padStart(2,"0").replace(/[0-9]/g,x=>"۰۱۲۳۴۵۶۷۸۹"[Number(x)]);
 const clock=t=>t?t.slice(0,5):"—";
@@ -18,6 +18,10 @@ function shiftMonth(key,step){const [y,m]=key.split("-").map(Number),n=y*12+m-1+
 function monthLabel(key){const [y,m]=key.split("-").map(Number);return months[m-1]+" "+fa(y);}
 export default function AttendanceDashboard(){
  const [month,setMonth]=useState(nowMonth),[data,setData]=useState(null),[error,setError]=useState(""),[expanded,setExpanded]=useState(null),[reload,setReload]=useState(0);
+ const detailRef=useRef(null);
+ useEffect(()=>{
+  if(expanded&&detailRef.current)detailRef.current.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+ },[expanded]);
  useEffect(()=>{
   let alive=true;
   api("/attendance/month?month="+encodeURIComponent(month)).then(r=>{if(alive)setData(r)}).catch(e=>{if(alive)setError(e.message)});
@@ -50,7 +54,7 @@ export default function AttendanceDashboard(){
    <div className={S.card}><h2>گزارش روزانه تردد</h2><div className={S.tablewrap}><table className={S.table+" "+A.table}><thead><tr>{["تاریخ","ورود","خروج","حضور","مرخصی","مأموریت","کسری برآوردی","وضعیت","جزئیات"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>
     {[...data.rows].reverse().map(r=><tr key={r.date}><td>{formatJalali(r.date)}</td><td dir="ltr">{clock(r.entry)}</td><td dir="ltr">{clock(r.exit)}</td><td>{short(r.presence)}</td><td>{short(r.leave)}</td><td>{short(r.mission)}</td><td>{short(r.estimatedAbsence)}</td><td><span className={A[r.state]||A.unknown}>{labels[r.state]}</span></td><td><button type="button" className={A.detailButton} aria-expanded={expanded===r.date} onClick={()=>setExpanded(old=>old===r.date?null:r.date)}>مشاهده</button></td></tr>)}
    </tbody></table></div>
-   {expanded&&data.rows.filter(r=>r.date===expanded).map(r=><div key={r.date} className={A.detail}><h3>جزئیات {formatJalali(r.date)}</h3><p>ساعات موظفی طبق برنامه: {duration(r.required)}{r.holiday?" — "+r.holiday:""}</p><h4>ترددها</h4>{r.punches.length?r.punches.map((p,i)=><p key={i}><bdi>{p.time}</bdi> — {p.direction==="entry"?"ورود":p.direction==="exit"?"خروج":"نوع نامشخص"} — {p.source}{p.invalid?" — نامعتبر":""}</p>):<p>تردد ثبت نشده است.</p>}<h4>درخواست‌ها</h4>{r.leaves.map(q=><p key={"leave"+q.id}>{q.leavetype} — {q.type==="daily"?"روزانه":clock(q.starttime)+" تا "+clock(q.endtime)} — {statuses[q.status]}</p>)}{r.missions.map(q=><p key={"mission"+q.id}>مأموریت — {q.location} — {clock(q.approved_starttime||q.starttime)} تا {clock(q.approved_endtime||q.endtime)} — {statuses[q.status]}</p>)}{!r.leaves.length&&!r.missions.length&&<p>درخواستی ثبت نشده است.</p>}</div>)}
+   {expanded&&data.rows.filter(r=>r.date===expanded).map(r=><div key={r.date} ref={detailRef} className={A.detail}><h3>جزئیات {formatJalali(r.date)}</h3><p>ساعات موظفی طبق برنامه: {duration(r.required)}{r.holiday?" — "+r.holiday:""}</p><h4>ترددها</h4>{r.punches.length?r.punches.map((p,i)=><p key={i}><bdi>{p.time}</bdi> — {p.direction==="entry"?"ورود":p.direction==="exit"?"خروج":"نوع نامشخص"} — {p.source}{p.invalid?" — نامعتبر":""}</p>):<p>تردد ثبت نشده است.</p>}<h4>درخواست‌ها</h4>{r.leaves.map(q=><p key={"leave"+q.id}>{q.leavetype} — {q.type==="daily"?"روزانه":clock(q.starttime)+" تا "+clock(q.endtime)} — {statuses[q.status]}</p>)}{r.missions.map(q=><p key={"mission"+q.id}>مأموریت — {q.location} — {clock(q.approved_starttime||q.starttime)} تا {clock(q.approved_endtime||q.endtime)} — {statuses[q.status]}</p>)}{!r.leaves.length&&!r.missions.length&&<p>درخواستی ثبت نشده است.</p>}</div>)}
    </div>
    <div className={S.actions}><Link className={S.secondarybutton} to="/Home/leave-request?type=forgotten">درخواست فراموشی تردد</Link><Link className={S.secondarybutton} to="/Home/leave-request?type=mission">درخواست مأموریت</Link></div>
   </>}
