@@ -20,6 +20,11 @@ const items = [
     icon: "M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4",
   },
   {
+    title: "حضور و غیاب",
+    to: "/Home/attendance",
+    icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2",
+  },
+  {
     title: "مانده مرخصی",
     to: "/Home/leave-balance",
     icon: "M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18 M8 15h2 M14 15h2",

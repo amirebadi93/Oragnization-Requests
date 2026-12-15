@@ -1,3 +1,4 @@
+import { attendanceMonth } from "./attendance/report.mjs";
 import { attendanceRequests } from "./attendance/requests.mjs";
 import { ledger, cost, today } from "./leave.mjs";
 import http from "node:http";
@@ -337,6 +338,10 @@ const server = http.createServer(async (req, res) => {
         });
         return response(res, 200, result);
       }
+    }
+    if (path === "/api/attendance/month" && method === "GET") {
+      const month = new URL(req.url,"http://localhost").searchParams.get("month");
+      return response(res,200,attendanceMonth(db,a.id,month ?? undefined));
     }
     if (path === "/api/attendance/requests" && method === "GET")
       return response(res, 200, attendance.list(a));

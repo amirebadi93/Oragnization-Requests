@@ -8,6 +8,7 @@ import LeaveRequest from "./LeaveRequest";
 import AttendanceRequests from "../Components/AttendanceRequests";
 import MyRequests from "./MyRequests";
 import LeaveBalance from "./LeaveBalance";
+import AttendanceDashboard from "./AttendanceDashboard";
 import Profile from "./Profile";
 import { api, displayRequest } from "../api";
 function RequestPage({employee,onAdd,onSaved}) {
@@ -70,6 +71,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
           />
           <Route path="attendance-requests" element={<LegacyAttendanceRoute />} />
           <Route path="leave-balance" element={<LeaveBalance />} />
+          <Route path="attendance" element={<AttendanceDashboard key={employee.id}/>} />
           <Route
             path="profile"
             element={

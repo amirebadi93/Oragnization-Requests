@@ -1,0 +1,58 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { api,statuses } from "../api";
+import { formatJalali } from "../jalali";
+import S from "../Styles/Employee.module.css";
+import A from "../Styles/AttendanceDashboard.module.css";
+const months=["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+const fa=n=>Number(n).toLocaleString("fa-IR");
+const duration=n=>n==null?"—":fa(Math.floor(n/60))+" ساعت "+fa(n%60)+" دقیقه";
+const short=n=>n==null?"—":fa(Math.floor(n/60))+":"+String(n%60).padStart(2,"0").replace(/[0-9]/g,x=>"۰۱۲۳۴۵۶۷۸۹"[Number(x)]);
+const clock=t=>t?t.slice(0,5):"—";
+const labels={ongoing:"روز جاری",recorded:"تردد ثبت شده",incomplete:"تردد ناقص",off:"تعطیل",excused:"پوشش کامل مجاز",unknown:"داده تأیید نشده"};
+const nowMonth=()=>{
+ const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",timeZone:"Asia/Tehran"}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+ return parts.year+"-"+parts.month.padStart(2,"0");
+};
+function shiftMonth(key,step){const [y,m]=key.split("-").map(Number),n=y*12+m-1+step;return Math.floor(n/12)+"-"+String(n%12+1).padStart(2,"0");}
+function monthLabel(key){const [y,m]=key.split("-").map(Number);return months[m-1]+" "+fa(y);}
+export default function AttendanceDashboard(){
+ const [month,setMonth]=useState(nowMonth),[data,setData]=useState(null),[error,setError]=useState(""),[expanded,setExpanded]=useState(null),[reload,setReload]=useState(0);
+ useEffect(()=>{
+  let alive=true;
+  api("/attendance/month?month="+encodeURIComponent(month)).then(r=>{if(alive)setData(r)}).catch(e=>{if(alive)setError(e.message)});
+  return()=>{alive=false};
+ },[month,reload]);
+ function change(key){setMonth(key);setData(null);setError("");setExpanded(null);}
+ function refresh(){setData(null);setError("");setReload(n=>n+1);}
+ const t=data?.totals;
+ return <section className={S.page} dir="rtl">
+  <header className={A.heading}><div><h1>حضور و غیاب</h1><p>سوابق تردد و وضعیت کارکرد ماهانه شما</p></div><button type="button" className={S.secondarybutton} onClick={refresh}>به‌روزرسانی</button></header>
+  <div className={S.card}><div className={A.monthbar}>
+   <button type="button" className={A.arrow} aria-label="ماه قبل" onClick={()=>change(shiftMonth(month,-1))}>›</button>
+   <div><small>ماه گزارش</small><h2>{monthLabel(month)}</h2></div>
+   <button type="button" className={A.arrow} aria-label="ماه بعد" disabled={month>=nowMonth()} onClick={()=>change(shiftMonth(month,1))}>‹</button>
+  </div></div>
+  {error&&<div role="alert" className={A.warning}>{error}</div>}
+  {!data&&!error&&<p role="status">در حال دریافت اطلاعات...</p>}
+  {data&&<>
+   <div className={A.warning}>اطلاعات فعلاً مقدماتی است. پوشش کامل همگام‌سازی دستگاه و تاریخ شروع کار هنوز تعیین نشده؛ روزهای بدون تردد، غیبت محسوب نمی‌شوند. کسری و تأخیر فقط برآورد سوابق قابل محاسبه است.</div>
+   <div className={A.metrics}>{[
+    ["حضور ثبت‌شده",t.presence,"از اولین تا آخرین تردد معتبر"],
+    ["پوشش مرخصی",t.leave,"بدون هم‌پوشانی با حضور"],
+    ["پوشش مأموریت",t.mission,"بدون هم‌پوشانی با حضور و مرخصی"],
+    ["اضافه‌کاری احتمالی",t.overtime,"خارج از ساعات کاری"],
+    ["تأخیر ورود برآوردی",t.late,"روزهای قابل محاسبه"],
+    ["کسری کار برآوردی",t.estimatedAbsence,"پس از مهلت مجاز؛ غیرقطعی"]
+   ].map(([label,value,note])=><div key={label} className={S.card+" "+A.metric}><p>{label}</p><h2>{duration(value)}</h2><small>{note}</small></div>)}</div>
+   <div className={S.card}><div className={A.graceHead}><div><h2>مهلت مجاز تأخیر ماهانه</h2><p>مصرف برآوردی بر اساس سوابق قابل محاسبه</p></div><strong>{fa(t.allowance)} / {fa(data.graceLimit)} دقیقه</strong></div><div className={A.track} role="progressbar" aria-label="مهلت مصرف شده" aria-valuenow={t.allowance} aria-valuemax={data.graceLimit} aria-valuemin={0}><div style={{width:Math.min(100,t.allowance/data.graceLimit*100)+"%"}}/></div><p>{fa(Math.max(0,data.graceLimit-t.allowance))} دقیقه باقی‌مانده (برآوردی)</p></div>
+   <div className={A.info}><span>{fa(t.observedDays)} روز دارای تردد</span><span>{fa(t.incompleteDays)} روز تردد ناقص</span><span>{fa(t.unknownDays)} روز بدون داده تأییدشده</span></div>
+   <div className={S.card}><h2>گزارش روزانه تردد</h2><div className={S.tablewrap}><table className={S.table+" "+A.table}><thead><tr>{["تاریخ","ورود","خروج","حضور","مرخصی","مأموریت","کسری برآوردی","وضعیت","جزئیات"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>
+    {[...data.rows].reverse().map(r=><tr key={r.date}><td>{formatJalali(r.date)}</td><td dir="ltr">{clock(r.entry)}</td><td dir="ltr">{clock(r.exit)}</td><td>{short(r.presence)}</td><td>{short(r.leave)}</td><td>{short(r.mission)}</td><td>{short(r.estimatedAbsence)}</td><td><span className={A[r.state]||A.unknown}>{labels[r.state]}</span></td><td><button type="button" className={A.detailButton} aria-expanded={expanded===r.date} onClick={()=>setExpanded(old=>old===r.date?null:r.date)}>مشاهده</button></td></tr>)}
+   </tbody></table></div>
+   {expanded&&data.rows.filter(r=>r.date===expanded).map(r=><div key={r.date} className={A.detail}><h3>جزئیات {formatJalali(r.date)}</h3><p>ساعات موظفی طبق برنامه: {duration(r.required)}{r.holiday?" — "+r.holiday:""}</p><h4>ترددها</h4>{r.punches.length?r.punches.map((p,i)=><p key={i}><bdi>{p.time}</bdi> — {p.direction==="entry"?"ورود":p.direction==="exit"?"خروج":"نوع نامشخص"} — {p.source}{p.invalid?" — نامعتبر":""}</p>):<p>تردد ثبت نشده است.</p>}<h4>درخواست‌ها</h4>{r.leaves.map(q=><p key={"leave"+q.id}>{q.leavetype} — {q.type==="daily"?"روزانه":clock(q.starttime)+" تا "+clock(q.endtime)} — {statuses[q.status]}</p>)}{r.missions.map(q=><p key={"mission"+q.id}>مأموریت — {q.location} — {clock(q.approved_starttime||q.starttime)} تا {clock(q.approved_endtime||q.endtime)} — {statuses[q.status]}</p>)}{!r.leaves.length&&!r.missions.length&&<p>درخواستی ثبت نشده است.</p>}</div>)}
+   </div>
+   <div className={S.actions}><Link className={S.secondarybutton} to="/Home/leave-request?type=forgotten">درخواست فراموشی تردد</Link><Link className={S.secondarybutton} to="/Home/leave-request?type=mission">درخواست مأموریت</Link></div>
+  </>}
+ </section>
+}
