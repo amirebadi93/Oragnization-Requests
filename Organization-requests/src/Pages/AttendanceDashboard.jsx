@@ -32,10 +32,14 @@ export default function AttendanceDashboard(){
  const t=data?.totals;
  return <section className={S.page} dir="rtl">
   <header className={A.heading}><div><h1>حضور و غیاب</h1><p>سوابق تردد و وضعیت کارکرد ماهانه شما</p></div><button type="button" className={S.secondarybutton} onClick={refresh}>به‌روزرسانی</button></header>
-  <div className={S.card}><div className={A.monthbar}>
-   <button type="button" className={A.arrow} aria-label="ماه بعد" disabled={month>=nowMonth()} onClick={()=>change(shiftMonth(month,1))}>‹</button>
-   <div><small>ماه گزارش</small><h2>{monthLabel(month)}</h2></div>
-   <button type="button" className={A.arrow} aria-label="ماه قبل" onClick={()=>change(shiftMonth(month,-1))}>›</button>
+  <div className={S.card}><div className={A.monthbar} dir="ltr">
+   <button type="button" className={A.arrow} aria-label="ماه قبل" title="ماه قبل" onClick={()=>change(shiftMonth(month,-1))}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+   </button>
+   <div className={A.monthLabel} dir="rtl"><small>ماه گزارش</small><h2>{monthLabel(month)}</h2></div>
+   <button type="button" className={A.arrow} aria-label="ماه بعد" title="ماه بعد" disabled={month>=nowMonth()} onClick={()=>change(shiftMonth(month,1))}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+   </button>
   </div></div>
   {error&&<div role="alert" className={A.warning}>{error}</div>}
   {!data&&!error&&<p role="status">در حال دریافت اطلاعات...</p>}
