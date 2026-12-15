@@ -1,77 +1,230 @@
-import { today } from '../leave.mjs';
-const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
-const hr=a=>['admin','hr_manager','hr_client'].includes(a.kind);
-const text=(v,max)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max)fail(400,'اطلاعات نامعتبر');return v.trim()};
-const time=v=>{if(typeof v!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))fail(400,'ساعت نامعتبر');return v};
-const date=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v||v>today())fail(400,'تاریخ نامعتبر');return v};
-export function attendanceRequests(db){
- const one=(s,...a)=>db.prepare(s).get(...a),all=(s,...a)=>db.prepare(s).all(...a),run=(s,...a)=>db.prepare(s).run(...a);
- const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){db.exec('ROLLBACK');throw e}};
- const get=id=>one('SELECT * FROM attendance_requests WHERE id=?',id);
- const visible=(a,q)=>q&&(q.user_id===a.id||q.head_user_id===a.id||hr(a));
- const punches=q=>all('SELECT occurred_at,direction,source FROM attendance_events WHERE user_id=? AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at',q.user_id,q.date+' 00:00:00',q.date+' 24:00:00');
- function submit(a,b){
-  const d=date(b.date),reason=text(b.reason,1000),kind=b.kind;
-  if(!['forgotten','mission'].includes(kind))fail(400,'نوع درخواست نامعتبر');
-  let start=null,end=null,location=null,type=null;
-  if(kind==='forgotten'){
-   type=b.punch_type;if(!['entry','exit','both'].includes(type))fail(400,'نوع تردد نامعتبر');
-   if(type!=='exit')start=time(b.starttime);
-   if(type!=='entry')end=time(b.endtime);
-  }else{start=time(b.starttime);end=time(b.endtime);location=text(b.location,500)}
-  if(start&&end&&start>=end)fail(400,'ساعت پایان نامعتبر');
-  return tx(()=>{
-   const dep=one('SELECT d.*,u.active,r.kind FROM departments d JOIN users u ON u.id=d.head_user_id JOIN roles r ON r.id=u.role_id WHERE d.id=?',a.department_id??0);
-   if(!dep?.active||!['head','admin','hr_manager','hr_client'].includes(dep.kind)||dep.head_user_id===a.id)fail(409,'مدیر تاییدکننده دیگری تعیین شود');
-   if(one("SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind=? AND status IN ('pending_head','pending_hr')",a.id,d,kind))fail(409,'درخواست مشابه در انتظار بررسی است');
-   const id=run('INSERT INTO attendance_requests(user_id,department_id,head_user_id,employee_name,employee_position,kind,date,punch_type,starttime,endtime,location,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',a.id,dep.id,dep.head_user_id,a.name,a.position||'',kind,d,type,start,end,location,reason).lastInsertRowid;
-   return get(Number(id));
-  });
- }
- function detail(a,id){
-  const q=get(id);if(!visible(a,q))fail(404,'درخواست یافت نشد');
-  return {...q,punches:punches(q),actions:all("SELECT x.*,u.first_name||' '||u.last_name AS name,r.name AS position FROM attendance_request_actions x JOIN users u ON u.id=x.actor_id JOIN roles r ON r.id=u.role_id WHERE request_id=? ORDER BY x.id",id)};
- }
- function decide(a,id,b){
-  if(!['approve','reject'].includes(b.decision))fail(400,'تصمیم نامعتبر');
-  const note=typeof b.note==='string'?b.note.trim().slice(0,1000):'';
-  if(b.decision==='reject'&&!note)fail(400,'علت رد درخواست الزامی است');
-  return tx(()=>{
-   const q=get(id);if(!visible(a,q))fail(404,'درخواست یافت نشد');
-   const stage=q.status==='pending_head'?'head':q.status==='pending_hr'?'hr':null;
-   if(!stage)fail(409,'درخواست قبلا بررسی شده');
-   if(stage==='head'&&(q.head_user_id!==a.id||q.user_id===a.id))fail(403,'فقط مدیر تعیین شده');
-   if(stage==='hr'&&!hr(a))fail(403,'فقط منابع انسانی');
-   const next=b.decision==='reject'?'rejected':stage==='head'?'pending_hr':'approved';
-   let start=null,end=null;
-   if(next==='approved'){
-    start=q.starttime;end=q.endtime;
-    if(q.kind==='mission'&&b.approved_endtime!=null){
-     end=time(b.approved_endtime);
-     if(end<q.endtime)fail(400,'ساعت تایید شده نامعتبر');
-     if(end!==q.endtime&&!note)fail(400,'علت تغییر ساعت الزامی است');
-     if(end!==q.endtime&&!punches(q).some(p=>p.occurred_at.slice(11,16)===end))fail(400,'ساعت ورود واقعی ثبت نشده است');
+import { today } from "../leave.mjs";
+const fail = (status, message) => {
+  throw Object.assign(new Error(message), { status });
+};
+const hr = (a) => ["admin", "hr_manager", "hr_client"].includes(a.kind);
+const text = (v, max) => {
+  if (typeof v !== "string" || !v.trim() || v.trim().length > max)
+    fail(400, "اطلاعات نامعتبر");
+  return v.trim();
+};
+const time = (v) => {
+  if (typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v))
+    fail(400, "ساعت نامعتبر");
+  return v;
+};
+const date = (v) => {
+  if (
+    typeof v !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(v) ||
+    !Number.isFinite(Date.parse(v)) ||
+    new Date(v).toISOString().slice(0, 10) !== v ||
+    v > today()
+  )
+    fail(400, "تاریخ نامعتبر");
+  return v;
+};
+export function attendanceRequests(db) {
+  const one = (s, ...a) => db.prepare(s).get(...a),
+    all = (s, ...a) => db.prepare(s).all(...a),
+    run = (s, ...a) => db.prepare(s).run(...a);
+  const tx = (fn) => {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const x = fn();
+      db.exec("COMMIT");
+      return x;
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
     }
-    if(q.kind==='forgotten'){
-     const u=one('SELECT punch_id FROM users WHERE id=?',q.user_id);
-     for(const [direction,t] of [['entry',start],['exit',end]]){
-      if(!t)continue;
-      const at=q.date+' '+t+':00';
-      if(one('SELECT id FROM attendance_events WHERE punch_id=? AND substr(occurred_at,1,16)=?',u.punch_id,at.slice(0,16)))fail(409,'تردد در این دقیقه قبلا ثبت شده است');
-      run("INSERT INTO attendance_events(user_id,punch_id,occurred_at,direction,source,source_event_key,raw_status) VALUES (?,?,?,?,'HR',?,?)",q.user_id,u.punch_id,at,direction,'request:'+id+':'+direction,JSON.stringify({request_id:id,approved_by:a.id}));
-     }
+  };
+  const get = (id) => one("SELECT * FROM attendance_requests WHERE id=?", id);
+  const visible = (a, q) =>
+    q && (q.user_id === a.id || q.head_user_id === a.id || hr(a));
+  const punches = (q) =>
+    all(
+      "SELECT occurred_at,direction,source FROM attendance_events WHERE user_id=? AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at",
+      q.user_id,
+      q.date + " 00:00:00",
+      q.date + " 24:00:00",
+    );
+  function submit(a, b) {
+    const d = date(b.date),
+      reason = text(b.reason, 1000),
+      kind = b.kind;
+    if (!["forgotten", "mission"].includes(kind))
+      fail(400, "نوع درخواست نامعتبر");
+    let start = null,
+      end = null,
+      location = null,
+      type = null;
+    if (kind === "forgotten") {
+      type = b.punch_type;
+      if (!["entry", "exit", "both"].includes(type))
+        fail(400, "نوع تردد نامعتبر");
+      if (type !== "exit") start = time(b.starttime);
+      if (type !== "entry") end = time(b.endtime);
+    } else {
+      start = time(b.starttime);
+      end = time(b.endtime);
+      location = text(b.location, 500);
     }
-   }
-   run('UPDATE attendance_requests SET status=?,approved_starttime=?,approved_endtime=? WHERE id=?',next,start,end,id);
-   run('INSERT INTO attendance_request_actions(request_id,actor_id,stage,decision,note,self_approval) VALUES (?,?,?,?,?,?)',id,a.id,stage,b.decision,note,Number(q.user_id===a.id));
-   run("INSERT INTO audit_log(actor_id,action,target) VALUES (?,?,?)",a.id,'attendance.request.'+next,String(id));
-   return detail(a,id);
-  });
- }
- function list(a,review=false){
-  if(!review)return all('SELECT * FROM attendance_requests WHERE user_id=? ORDER BY id DESC',a.id);
-  if(hr(a))return all('SELECT * FROM attendance_requests ORDER BY id DESC');
-  return all('SELECT * FROM attendance_requests WHERE head_user_id=? ORDER BY id DESC',a.id);
- }
- return {submit,detail,decide,list};
+    if (start && end && start >= end) fail(400, "ساعت پایان نامعتبر");
+    return tx(() => {
+      const dep = one(
+        "SELECT d.*,u.active,r.kind FROM departments d JOIN users u ON u.id=d.head_user_id JOIN roles r ON r.id=u.role_id WHERE d.id=?",
+        a.department_id ?? 0,
+      );
+      if (
+        !dep?.active ||
+        !["head", "admin", "hr_manager", "hr_client"].includes(dep.kind) ||
+        dep.head_user_id === a.id
+      )
+        fail(409, "مدیر تاییدکننده دیگری تعیین شود");
+      if (
+        one(
+          "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind=? AND status IN ('pending_head','pending_hr')",
+          a.id,
+          d,
+          kind,
+        )
+      )
+        fail(409, "درخواست مشابه در انتظار بررسی است");
+      const id = run(
+        "INSERT INTO attendance_requests(user_id,department_id,head_user_id,employee_name,employee_position,kind,date,punch_type,starttime,endtime,location,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        a.id,
+        dep.id,
+        dep.head_user_id,
+        a.name,
+        a.position || "",
+        kind,
+        d,
+        type,
+        start,
+        end,
+        location,
+        reason,
+      ).lastInsertRowid;
+      return get(Number(id));
+    });
+  }
+  function detail(a, id) {
+    const q = get(id);
+    if (!visible(a, q)) fail(404, "درخواست یافت نشد");
+    return {
+      ...q,
+      punches: punches(q),
+      actions: all(
+        "SELECT x.*,u.first_name||' '||u.last_name AS name,r.name AS position FROM attendance_request_actions x JOIN users u ON u.id=x.actor_id JOIN roles r ON r.id=u.role_id WHERE request_id=? ORDER BY x.id",
+        id,
+      ),
+    };
+  }
+  function decide(a, id, b) {
+    if (!["approve", "reject"].includes(b.decision)) fail(400, "تصمیم نامعتبر");
+    const note = typeof b.note === "string" ? b.note.trim().slice(0, 1000) : "";
+    if (b.decision === "reject" && !note)
+      fail(400, "علت رد درخواست الزامی است");
+    return tx(() => {
+      const q = get(id);
+      if (!visible(a, q)) fail(404, "درخواست یافت نشد");
+      const stage =
+        q.status === "pending_head"
+          ? "head"
+          : q.status === "pending_hr"
+            ? "hr"
+            : null;
+      if (!stage) fail(409, "درخواست قبلا بررسی شده");
+      if (stage === "head" && (q.head_user_id !== a.id || q.user_id === a.id))
+        fail(403, "فقط مدیر تعیین شده");
+      if (stage === "hr" && !hr(a)) fail(403, "فقط منابع انسانی");
+      const next =
+        b.decision === "reject"
+          ? "rejected"
+          : stage === "head"
+            ? "pending_hr"
+            : "approved";
+      let start = null,
+        end = null;
+      if (next === "approved") {
+        start = q.starttime;
+        end = q.endtime;
+        if (q.kind === "mission" && b.approved_endtime != null) {
+          end = time(b.approved_endtime);
+          if (end < q.endtime) fail(400, "ساعت تایید شده نامعتبر");
+          if (end !== q.endtime && !note)
+            fail(400, "علت تغییر ساعت الزامی است");
+          if (
+            end !== q.endtime &&
+            !punches(q).some((p) => p.occurred_at.slice(11, 16) === end)
+          )
+            fail(400, "ساعت ورود واقعی ثبت نشده است");
+        }
+        if (q.kind === "forgotten") {
+          const u = one("SELECT punch_id FROM users WHERE id=?", q.user_id);
+          for (const [direction, t] of [
+            ["entry", start],
+            ["exit", end],
+          ]) {
+            if (!t) continue;
+            const at = q.date + " " + t + ":00";
+            if (
+              one(
+                "SELECT id FROM attendance_events WHERE punch_id=? AND substr(occurred_at,1,16)=?",
+                u.punch_id,
+                at.slice(0, 16),
+              )
+            )
+              fail(409, "تردد در این دقیقه قبلا ثبت شده است");
+            run(
+              "INSERT INTO attendance_events(user_id,punch_id,occurred_at,direction,source,source_event_key,raw_status) VALUES (?,?,?,?,'HR',?,?)",
+              q.user_id,
+              u.punch_id,
+              at,
+              direction,
+              "request:" + id + ":" + direction,
+              JSON.stringify({ request_id: id, approved_by: a.id }),
+            );
+          }
+        }
+      }
+      run(
+        "UPDATE attendance_requests SET status=?,approved_starttime=?,approved_endtime=? WHERE id=?",
+        next,
+        start,
+        end,
+        id,
+      );
+      run(
+        "INSERT INTO attendance_request_actions(request_id,actor_id,stage,decision,note,self_approval) VALUES (?,?,?,?,?,?)",
+        id,
+        a.id,
+        stage,
+        b.decision,
+        note,
+        Number(q.user_id === a.id),
+      );
+      run(
+        "INSERT INTO audit_log(actor_id,action,target) VALUES (?,?,?)",
+        a.id,
+        "attendance.request." + next,
+        String(id),
+      );
+      return detail(a, id);
+    });
+  }
+  function list(a, review = false) {
+    if (!review)
+      return all(
+        "SELECT * FROM attendance_requests WHERE user_id=? ORDER BY id DESC",
+        a.id,
+      );
+    if (hr(a)) return all("SELECT * FROM attendance_requests ORDER BY id DESC");
+    return all(
+      "SELECT * FROM attendance_requests WHERE head_user_id=? ORDER BY id DESC",
+      a.id,
+    );
+  }
+  return { submit, detail, decide, list };
 }
