@@ -25,17 +25,20 @@ function fixture(){
  return db;
 }
 const at=t=>new Date("2020-12-12T"+t+":00+03:30");
-test("dashboard is scoped to the current assigned head and employment period",()=>{
+test("company availability is shared by assigned heads only and respects employment periods",()=>{
  const db=fixture();
  try{
   for(const id of [2,11,9,999])assert.throws(()=>departmentDashboard(db,id,at("11:00")),e=>e.status===403);
   const d=departmentDashboard(db,1,at("11:00"));
-  assert.equal(d.department,"IT");assert.equal(d.total,6);
-  assert.deepEqual(d.today.map(r=>r.id).sort((a,b)=>a-b),[2,3,4,6,11]);
-  assert.deepEqual(d.tomorrowLeave.map(r=>r.id).sort((a,b)=>a-b),[3,5,12]);
+  assert.equal(d.total,9);
+  assert.deepEqual(d.today.map(r=>r.id).sort((a,b)=>a-b),[1,2,3,4,5,6,7,8,11]);
+  assert.deepEqual(d.tomorrowLeave.map(r=>r.id).sort((a,b)=>a-b),[3,5,8,12]);
   assert.deepEqual(d.tomorrowLeave.find(r=>r.id===5).intervals,[{start:"12:00",end:"15:00"}]);
   assert.equal(d.tomorrowLeave.find(r=>r.id===3).fullDay,true);
-  assert.equal(departmentDashboard(db,7,at("11:00")).department,"HR");
+  assert.deepEqual(departmentDashboard(db,7,at("11:00")),d);
+  assert.equal(d.today.find(r=>r.id===8).department,"HR");
+  assert.equal(d.tomorrowLeave.find(r=>r.id===8).department,"HR");
+  assert.ok(d.tomorrowLeave.every(r=>!("leavetype" in r)&&!("reason" in r)));
   db.exec("INSERT INTO account_login_blocks(user_id,actor_id) VALUES(1,7)");
   assert.throws(()=>departmentDashboard(db,1,at("11:00")),e=>e.status===403);
  }finally{db.close()}
@@ -46,21 +49,36 @@ test("missing records are provisional; approved coverage changes expected arriva
   const get=t=>departmentDashboard(db,1,at(t));
   assert.equal(get("09:00").counts.not_arrived,0);
   const morning=get("11:00");
-  assert.equal(morning.today.find(r=>r.id===4).state,"excused");
-  assert.equal(morning.today.find(r=>r.id===11).state,"excused");
+  assert.equal(morning.today.find(r=>r.id===4).state,"on_leave");
+  assert.equal(morning.today.find(r=>r.id===11).state,"on_mission");
   assert.equal(morning.today.find(r=>r.id===6).state,"incomplete");
-  assert.equal(morning.counts.recorded,1);
+  assert.equal(morning.counts.likely_present,2);
   assert.equal(get("12:01").today.find(r=>r.id===4).state,"not_arrived");
   assert.equal(get("13:01").today.find(r=>r.id===11).state,"not_arrived");
   const end=get("18:01");
-  assert.equal(end.today.find(r=>r.id===2).state,"possible_absence");
+  assert.equal(end.today.find(r=>r.id===2).state,"not_arrived");
   assert.equal(end.today.find(r=>r.id===5).state,"incomplete");
   assert.equal(end.today.find(r=>r.id===3).state,"excused");
   db.exec("INSERT INTO holidays(date,name,actor_id) VALUES('2020-12-13','Holiday',1)");
   assert.equal(get("11:00").tomorrowLeave.length,0);
   const friday=departmentDashboard(db,1,new Date("2020-12-11T12:00:00+03:30"));
   assert.equal(friday.shift,null);
-  assert.equal(friday.today.length,0);
+  assert.ok(friday.today.every(r=>r.state==="off"));
   assert.deepEqual(departmentClock(new Date("2020-12-12T21:00:00Z")),{date:"2020-12-13",time:"00:30"});
+ }finally{db.close()}
+});
+
+test("approved afternoon leave is visible before it begins and unknown punch pairs do not imply live presence",()=>{
+ const db=fixture();
+ try{
+  db.exec("INSERT INTO requests(id,user_id,department_id,head_user_id,employee_name,type,date,enddate,starttime,endtime,leavetype,replacement,status) VALUES(8,2,1,1,'Test','hourly','2020-12-12','2020-12-12','14:00','16:00','استحقاقی','Test','approved')");
+  db.exec("INSERT INTO attendance_events(user_id,punch_id,occurred_at,source,source_event_key) VALUES(5,'5','2020-12-12 11:30:00','A5','5|11:30')");
+  const noon=departmentDashboard(db,1,at("12:00"));
+  assert.deepEqual(noon.today.find(r=>r.id===2).leave,[{start:"14:00",end:"16:00"}]);
+  assert.equal(noon.today.find(r=>r.id===2).state,"not_arrived");
+  assert.equal(noon.today.find(r=>r.id===5).state,"recorded");
+  assert.equal(departmentDashboard(db,1,at("15:00")).today.find(r=>r.id===2).state,"on_leave");
+  db.exec("INSERT INTO attendance_events(user_id,punch_id,occurred_at,direction,source,source_event_key) VALUES(5,'5','2020-12-12 15:10:00','exit','HR','5|15:10')");
+  assert.equal(departmentDashboard(db,1,at("15:30")).today.find(r=>r.id===5).state,"exited");
  }finally{db.close()}
 });
