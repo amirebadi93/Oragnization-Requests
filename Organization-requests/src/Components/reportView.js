@@ -9,7 +9,7 @@ export const stateNames={ongoing:"روز جاری",recorded:"تردد ثبت ش�
 const label=q=>q.status==="approved"?"تأیید شده":q.status==="rejected"?"رد شده":"درخواست تأیید نشده";
 const interval=q=>q.type==="daily"?"روزانه":(q.approved_starttime||q.starttime||"—")+" تا "+(q.approved_endtime||q.endtime||"—");
 export function requestDescription(r){
- const leaves=r.leaves.map(q=>q.leavetype+" "+interval(q)+" ("+label(q)+")");
+ const leaves=r.leaves.map(q=>q.leavetype+" "+interval(q)+" ("+label(q)+")"+(q.paid_minutes!=null?" — تفکیک کل درخواست: استحقاقی "+duration(q.paid_minutes)+"، استعلاجی "+duration(q.sick_minutes)+"، بدون حقوق "+duration(q.unpaid_minutes)+"، افزایش سهمیه "+duration(q.extra_minutes):""));
  const missions=r.missions.map(q=>"مأموریت "+interval(q)+" ("+label(q)+")");
  return [...(leaves.length?leaves:["بدون درخواست مرخصی"]),...missions].join("؛ ");
 }

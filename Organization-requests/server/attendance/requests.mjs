@@ -134,11 +134,12 @@ export function attendanceRequests(db) {
       if (!stage) fail(409, "درخواست قبلا بررسی شده");
       if (stage === "head" && (q.head_user_id !== a.id || q.user_id === a.id))
         fail(403, "فقط مدیر تعیین شده");
-      if (stage === "hr" && !hr(a)) fail(403, "فقط منابع انسانی");
+      if (stage === "hr" && (!hr(a)||(q.user_id===a.id&&a.kind!=="hr_manager"))) fail(403, "فقط منابع انسانی");
+      const combined=stage==="head"&&a.kind==="hr_manager"&&b.decision==="approve";
       const next =
         b.decision === "reject"
           ? "rejected"
-          : stage === "head"
+          : stage === "head" && !combined
             ? "pending_hr"
             : "approved";
       let start = null,
@@ -201,6 +202,7 @@ export function attendanceRequests(db) {
         note,
         Number(q.user_id === a.id),
       );
+      if(combined)run("INSERT INTO attendance_request_actions(request_id,actor_id,stage,decision,note,self_approval) VALUES(?,?,'hr','approve',?,0)",id,a.id,"تأیید نهایی همزمان مدیر منابع انسانی");
       run(
         "INSERT INTO audit_log(actor_id,action,target) VALUES (?,?,?)",
         a.id,

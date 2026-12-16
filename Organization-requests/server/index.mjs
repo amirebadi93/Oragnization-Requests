@@ -1,4 +1,4 @@
-import { submissionRoute, autoApproveLeave } from "./approval.mjs";
+import { submissionRoute, autoApproveLeave, finalizeLeave } from "./approval.mjs";
 import { employment, verifyCoverage } from "./attendance/coverage.mjs";
 import { hrReport } from "./attendance/hr-report.mjs";
 import { attendanceMonth } from "./attendance/report.mjs";
@@ -386,7 +386,7 @@ const server = http.createServer(async (req, res) => {
         res,
         200,
         all(
-          "SELECT * FROM requests WHERE user_id=? ORDER BY created_at DESC,id DESC",
+          "SELECT q.*,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q WHERE user_id=? ORDER BY created_at DESC,id DESC",
           a.id,
         ),
       );
@@ -430,19 +430,19 @@ const server = http.createServer(async (req, res) => {
           c.minutes,
           c.workdays,
         );
-        autoApproveLeave(db,Number(id),a,route,leave);
+        autoApproveLeave(db,Number(id),a,route,leave,b);
         return id;
       });
       return response(
         res,
         201,
-        one("SELECT * FROM requests WHERE id=?", Number(id)),
+        one("SELECT q.*,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q WHERE id=?", Number(id)),
       );
     }
     if (path === "/api/review" && method === "GET") {
       if (!hr(a) && a.kind !== "head") fail(403, "دسترسی غیرمجاز");
       const sql =
-        "SELECT q.*,d.name AS department,c.minutes AS leave_minutes FROM requests q JOIN departments d ON d.id=q.department_id LEFT JOIN request_leave_cost c ON c.request_id=q.id";
+        "SELECT q.*,d.name AS department,c.minutes AS leave_minutes,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q JOIN departments d ON d.id=q.department_id LEFT JOIN request_leave_cost c ON c.request_id=q.id";
       return response(
         res,
         200,
@@ -458,7 +458,7 @@ const server = http.createServer(async (req, res) => {
     const detailPath = path.match(/^\/api\/review\/(\d+)\/details$/);
     if (detailPath && method === "GET") {
       const q = one(
-        "SELECT q.*,d.name AS department,c.minutes AS leave_minutes FROM requests q JOIN departments d ON d.id=q.department_id LEFT JOIN request_leave_cost c ON c.request_id=q.id WHERE q.id=?",
+        "SELECT q.*,d.name AS department,c.minutes AS leave_minutes,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q JOIN departments d ON d.id=q.department_id LEFT JOIN request_leave_cost c ON c.request_id=q.id WHERE q.id=?",
         int(detailPath[1]),
       );
       if (!q || (!hr(a) && !(a.kind === "head" && q.head_user_id === a.id)))
@@ -497,14 +497,15 @@ const server = http.createServer(async (req, res) => {
         if (!stage) fail(409, "درخواست قبلا بررسی شده");
         if (stage === "head" && (q.head_user_id !== a.id || q.user_id === a.id))
           fail(403, "فقط مدیر تعیین شده");
-        if (stage === "hr" && !hr(a)) fail(403, "فقط منابع انسانی");
+        if (stage === "hr" && (!hr(a)||(q.user_id===a.id&&a.kind!=="hr_manager"))) fail(403, "فقط منابع انسانی");
+        const combined=stage==="head"&&a.kind==="hr_manager"&&b.decision==="approve";
         const next =
           b.decision === "reject"
             ? "rejected"
-            : stage === "head"
+            : stage === "head" && !combined
               ? "pending_hr"
               : "approved";
-        if (next === "approved") leave.deduct(q, a.id);
+        if (next === "approved") finalizeLeave(db,q,a,leave,b);
         run("UPDATE requests SET status=? WHERE id=?", next, id);
         run(
           "INSERT INTO request_actions(request_id,actor_id,stage,decision,self_approval,note) VALUES (?,?,?,?,?,?)",
@@ -515,6 +516,7 @@ const server = http.createServer(async (req, res) => {
           Number(q.user_id === a.id),
           typeof b.note === "string" ? b.note.slice(0, 1000) : "",
         );
+        if(combined)run("INSERT INTO request_actions(request_id,actor_id,stage,decision,self_approval,note) VALUES(?,?,'hr','approve',0,?)",id,a.id,"تأیید نهایی همزمان مدیر منابع انسانی");
         return one("SELECT * FROM requests WHERE id=?", id);
       });
       return response(res, 200, out);

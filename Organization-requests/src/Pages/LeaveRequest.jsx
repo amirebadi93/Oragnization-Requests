@@ -1,6 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
+import { api } from "../api";
+import { cost } from "../../server/leave.mjs";
+import { formatMinutes } from "../leaveBalance";
 import { jalaliToISO } from "../jalali";
 import JalaliDateInput from "../Components/JalaliDateInput";
 import TimePicker from "../Components/TimePicker";
@@ -11,6 +14,8 @@ function LeaveRequest({ onAdd, employee }) {
   const validation=useRequestValidation(formRef);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [balance,setBalance]=useState(null),[mode,setMode]=useState(""),[holidays,setHolidays]=useState([]),[preview,setPreview]=useState(null);
+  useEffect(()=>{if(employee.kind!=="hr_manager")return;let live=true;Promise.all([api("/leave/balance"),api("/leave/holidays")]).then(([v,h])=>{if(live){setBalance(v);setHolidays(h.map(x=>x.date));}}).catch(e=>{if(live)setError(e.message)});return()=>{live=false};},[employee.kind]);
 
   const [hourlyDate, setHourlyDate] = useState("");
   const [dailyDate, setDailyDate] = useState("");
@@ -43,8 +48,20 @@ function LeaveRequest({ onAdd, employee }) {
       const date = jalaliToISO(selectedDate);
       const enddate = type === "daily" ? jalaliToISO(dailyEndDate) : date;
 
+      let options={};
+      if(employee.kind==="hr_manager"&&(type==="hourly"||data.leavetype==="استحقاقی")){
+        const current=await api("/leave/balance");setBalance(current);
+        if(!current.configured)throw Error("ابتدا مانده اولیه پرسنل را تنظیم کنید");
+        const total=cost({...data,type,date,enddate},holidays).minutes;
+        const excess=Math.max(0,total-Math.max(0,current.balance_minutes));
+        if(excess&&(!preview||preview.excess!==excess||preview.signature!==JSON.stringify({...data,type,date,enddate})||!mode)){
+          setPreview({excess,signature:JSON.stringify({...data,type,date,enddate})});setMode("");return;
+        }
+        if(excess)options={excess_mode:mode,expected_excess:excess};
+      }
       await onAdd({
         ...data,
+        ...options,
         date,
         enddate,
         type,
@@ -173,6 +190,8 @@ function LeaveRequest({ onAdd, employee }) {
             {validation.errorFor("replacement")&&<span id="leave-replacement-error" role="alert" className={Styles.fieldError}>{validation.errorFor("replacement")}</span>}
           </label>
 
+          {employee.kind==="hr_manager"&&balance?.configured&&<p>مانده استحقاقی: {formatMinutes(balance.balance_minutes)}</p>}
+          {preview&&<fieldset><legend>مازاد مرخصی: {formatMinutes(preview.excess)}</legend>{[["grant","افزایش سهمیه و تأیید کل"],["sick","ثبت مازاد به عنوان استعلاجی"],["unpaid","ثبت مازاد بدون حقوق"]].map(([k,label])=><label key={k}><input type="radio" checked={mode===k} onChange={()=>setMode(k)}/>{label}</label>)}</fieldset>}
           <button
             className={Styles.primarybutton}
             type="submit"

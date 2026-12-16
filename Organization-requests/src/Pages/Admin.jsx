@@ -534,14 +534,15 @@ export default function Admin({ employee, onLogout }) {
         )}
         {details && (
           <RequestDetails
+            key={details.id}
             request={details}
             employee={employee}
             hr={hr}
             busy={busy}
             onClose={() => setDetails(null)}
-            onDecision={(decision, note) =>
+            onDecision={(decision, note, options={}) =>
               act(async () => {
-                await api("/review/" + details.id, "POST", { decision, note });
+                await api("/review/" + details.id, "POST", { decision, note, ...options });
                 setDetails(null);
               })
             }

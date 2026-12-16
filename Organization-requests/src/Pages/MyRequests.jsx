@@ -21,7 +21,7 @@ function MyRequests({requests}){
  {!rows.length?<p>هنوز درخواستی ثبت نشده است.</p>:<div className={Styles.tablewrap}><table className={Styles.table}>
  <thead><tr>{["نوع درخواست","تاریخ","ساعت","جانشین / مکان","وضعیت","عملیات"].map(x=><th key={x}>{x}</th>)}</tr></thead>
  <tbody>{rows.map(r=><tr key={(r.kind?"attendance:":"leave:")+r.id}>
- <td>{types[r.kind||r.type]}</td><td>{formatJalali(r.date)}{r.type==="daily"&&r.enddate!==r.date?" تا "+formatJalali(r.enddate):""}</td>
+ <td>{types[r.kind||r.type]}{r.paid_minutes!=null&&<small> — استحقاقی {r.paid_minutes} دقیقه، استعلاجی {r.sick_minutes} دقیقه، بدون حقوق {r.unpaid_minutes} دقیقه، افزایش سهمیه {r.extra_minutes} دقیقه</small>}</td><td>{formatJalali(r.date)}{r.type==="daily"&&r.enddate!==r.date?" تا "+formatJalali(r.enddate):""}</td>
  <td>{r.starttime||r.endtime?(r.starttime||"—")+" / "+(r.endtime||"—"):"—"}</td>
  <td>{r.location||r.replacement||"—"}</td><td>{r.status}</td>
  <td>{r.kind?<button type="button" className={Styles.secondarybutton} disabled={busy} onClick={()=>open(r.id)}>جزئیات</button>:"—"}</td></tr>)}</tbody>

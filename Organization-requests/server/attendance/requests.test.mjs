@@ -58,6 +58,7 @@ test("head auto-forwards and HR manager auto-finalizes attendance atomically",()
  const mission={kind:"mission",date:b.date,starttime:"09:00",endtime:"09:30",location:"Office",reason:"Duty"};
  assert.equal(api.submit(head,mission).status,"pending_hr");
  assert.equal(api.submit(hr,mission).approved_endtime,"09:30");
- assert.equal(api.submit(client,mission).status,"pending_head");
+ const c=api.submit(client,mission);assert.equal(c.status,"pending_head");
+ const approved=api.decide(hr,c.id,{decision:"approve"});assert.equal(approved.status,"approved");assert.deepEqual(approved.actions.map(x=>x.stage),["head","hr"]);
  }finally{db.close()}
 });
