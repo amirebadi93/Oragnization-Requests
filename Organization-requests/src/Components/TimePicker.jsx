@@ -31,9 +31,9 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
     const r=triggerRef.current.getBoundingClientRect();
     const width=Math.min(300,window.innerWidth-24);
     const maxHeight=Math.max(120,Math.min(350,window.innerHeight-24));
-    const top=r.bottom+8+maxHeight>window.innerHeight-12
-      ? Math.max(12,r.top-maxHeight-8):r.bottom+8;
-    setPosition({left:Math.max(12,Math.min(r.right-width,window.innerWidth-width-12)),top,width,maxHeight});
+    const above=r.bottom+8+maxHeight>window.innerHeight-12;
+    const top=above?Math.max(12,r.top-maxHeight-8):r.bottom+8;
+    setPosition({left:Math.max(12,Math.min(r.right-width,window.innerWidth-width-12)),top,width,maxHeight,"--picker-origin":above?"bottom right":"top right"});
     setDraft(split(inputRef.current.value));
     setOpen(true);
   }
@@ -46,7 +46,7 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
     }
     root.querySelector('[aria-selected="true"]')?.focus({preventScroll:true});
     function outside(e){if(!root.contains(e.target)&&!triggerRef.current?.contains(e.target)&&e.target!==inputRef.current)setOpen(false);}
-    function escape(e){if(e.key==="Escape"){e.preventDefault();setOpen(false);triggerRef.current?.focus();}}
+    function escape(e){if(e.key==="Escape"){e.preventDefault();setOpen(false);triggerRef.current?.focus({preventScroll:true});}}
     function viewport(e){if(!root.contains(e.target))setOpen(false);}
     document.addEventListener("pointerdown",outside);
     document.addEventListener("keydown",escape);
@@ -62,7 +62,7 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
     onValueChange?.(next);
     onFieldChange?.(inputRef.current);
     setOpen(false);
-    triggerRef.current?.focus();
+    triggerRef.current?.focus({preventScroll:true});
   }
   function keyboard(e,options,i,index){
     const target=e.key==="ArrowDown"?Math.min(index+1,options.length-1):e.key==="ArrowUp"?Math.max(index-1,0):e.key==="Home"?0:e.key==="End"?options.length-1:null;
@@ -101,7 +101,7 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
           </div>
         </div>)}
       </div>
-      <div className={S.actions} dir="rtl"><button type="button" onClick={commit}>تأیید</button><button type="button" onClick={()=>{setOpen(false);triggerRef.current?.focus()}}>لغو</button></div>
+      <div className={S.actions} dir="rtl"><button type="button" onClick={commit}>تأیید</button><button type="button" onClick={()=>{setOpen(false);triggerRef.current?.focus({preventScroll:true})}}>لغو</button></div>
     </div>,document.body)}
     {error&&<span id={id+"-error"} role="alert" className={E.fieldError}>{error}</span>}
   </span>;

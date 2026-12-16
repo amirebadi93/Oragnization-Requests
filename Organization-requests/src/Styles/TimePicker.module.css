@@ -1,9 +1,9 @@
 .field {position:relative;display:block;width:100%;min-width:0;}
 .field .input {box-sizing:border-box;width:100%;padding-inline-end:44px!important;text-align:left;font-variant-numeric:tabular-nums;}
-.field .trigger {position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:5px;border:0;border-radius:50%;background:transparent;color:#4dc7b7;cursor:pointer;transition:background-color 160ms ease,color 160ms ease;}
+.field .trigger {position:absolute;right:5px;top:0;bottom:0;margin-block:auto;transform:none;display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:5px;border:0;border-radius:50%;background:transparent;color:#4dc7b7;cursor:pointer;transition:background-color 160ms ease,color 160ms ease;}
 .field .trigger svg {width:21px;height:21px;}
 .field .trigger:hover {background:#4dc7b7;color:#080c12;}
-.popup {position:fixed;z-index:10000;box-sizing:border-box;overflow:auto;background-color:rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:none;outline:none;border-radius:18px;padding:12px;color:#f1f4f9;font-family:var(--font-persian,IRANYekan,sans-serif);box-shadow:0 12px 40px #0007;animation:appear 160ms ease-out;}
+.popup {position:fixed;z-index:10000;box-sizing:border-box;overflow:auto;background-color:rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:none;outline:none;border-radius:18px;padding:12px;color:#f1f4f9;font-family:var(--font-persian,IRANYekan,sans-serif);box-shadow:0 12px 40px #0007;transform-origin:var(--picker-origin,top right);animation:appear 160ms ease-out;}
 .preview {text-align:center;font-size:23px;font-weight:600;letter-spacing:1px;padding:3px 0 10px;font-variant-numeric:tabular-nums;}
 .preview small {font-size:12px;color:#b8c6ce;}
 .columns {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
@@ -19,5 +19,5 @@
 .actions button {border:0;border-radius:9px;padding:8px 18px;font:inherit;cursor:pointer;background:transparent;color:#f1f4f9;transition:background-color 150ms ease,color 150ms ease;}
 .actions button:first-child {background:#4dc7b7;color:#080c12;}
 .actions button:hover {background:#fff;color:#080c12;}
-@keyframes appear {from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes appear {from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.popup,.option,.trigger,.actions button{animation:none;transition:none}}
