@@ -18,9 +18,19 @@ export default function LeaveReviewSummary({ request: r }) {
     { label: "افزایش سهمیه", minutes: r.extra_minutes, kind: "extra" },
   ];
   const total = (r.paid_minutes ?? 0) + (r.sick_minutes ?? 0) + (r.unpaid_minutes ?? 0);
+  const usage=r.usage;
+  const adjusted=usage&&usage.present_minutes>0;
   return <div className={S.summary} dir="rtl">
+    {usage&&<section className={S.section} aria-label="تطبیق مرخصی با حضور واقعی">
+      <div className={S.heading}><h3>کارکرد واقعی مرخصی</h3><span>{formatJalaliTimestamp(usage.reconciled_at)}</span></div>
+      <div className={S.usageGrid}>
+        {[["مدت اولیه درخواست",usage.requested_minutes],["حضور در بازه مرخصی",usage.present_minutes],["مرخصی مصرف‌شده",usage.used_minutes],["بازگشت خالص به مانده",usage.refund_minutes-usage.grant_reversed_minutes]].map(([label,n])=><div key={label} className={S.usageCard}><span>{label}</span><strong dir="ltr">{duration(n)}</strong><small>ساعت : دقیقه</small></div>)}
+      </div>
+      <div className={S.usageBreakdown}><span>استحقاقی: <bdi>{duration(usage.paid_minutes)}</bdi></span><span>استعلاجی: <bdi>{duration(usage.sick_minutes)}</bdi></span><span>بدون حقوق: <bdi>{duration(usage.unpaid_minutes)}</bdi></span>{usage.extra_minutes>0&&<span>افزایش سهمیه مصرف‌شده: <bdi>{duration(usage.extra_minutes)}</bdi></span>}</div>
+      <p className={S.explanation}>مدت و سوابق درخواست اصلی تغییر نکرده است. فقط زمان عدم حضور در بازه مرخصی، مصرف محسوب می‌شود.</p>
+    </section>}
     {r.paid_minutes != null && <section className={S.section} aria-label="تفکیک نهایی مرخصی">
-      <div className={S.heading}><h3>{r.status==="revoked"?"تفکیک پیش از لغو خودکار":"تفکیک نهایی مرخصی"}</h3><span>{r.status==="revoked"?"مدت قبل از لغو:":"مدت تأیید شده:"} <bdi>{duration(total)}</bdi></span></div>
+      <div className={S.heading}><h3>{r.status==="revoked"?"تفکیک پیش از لغو خودکار":adjusted?"تفکیک اولیه در زمان تأیید":"تفکیک نهایی مرخصی"}</h3><span>{r.status==="revoked"?"مدت قبل از لغو:":"مدت تأیید شده:"} <bdi>{duration(total)}</bdi></span></div>
       <div className={S.allocationGrid}>
         {allocations.map(({label,minutes,kind}) => <div key={kind} className={S.allocation + " " + S[kind] + (minutes === 0 ? " " + S.zero : "")}>
           <span>{label}</span><strong dir="ltr">{duration(minutes)}</strong><small>ساعت : دقیقه</small>

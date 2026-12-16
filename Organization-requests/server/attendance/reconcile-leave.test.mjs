@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 import {ledger,today} from "../leave.mjs";
 import {finalizeLeave} from "../approval.mjs";
 import {decorateRequest} from "../request-lifecycle.mjs";
-import {reconcileApprovedLeaves} from "./reconcile-leave.mjs";
+import {reconcileApprovedLeaves,actualAllocation} from "./reconcile-leave.mjs";
 test("verified full device presence revokes unused approved leave once and reverses only actual debit and grant",()=>{
  const db=new DatabaseSync(":memory:");
  try{
@@ -35,6 +35,7 @@ test("verified full device presence revokes unused approved leave once and rever
  finalizeLeave(db,get(2),actor,l);
  for(const id of [3,4,5,6])finalizeLeave(db,get(id),actor,l);
  l.add(1,effective,"adjustment",60,"grant:request:2",null,2,"Test grant");
+ db.exec("UPDATE leave_allocations SET extra_minutes=60 WHERE request_id=2");
  pair("2020-12-13","09:55","18:00");coverage("2020-12-13");
  pair("2020-12-14","10:00","18:00");coverage("2020-12-14");
  pair("2020-12-15","11:00","18:00");coverage("2020-12-15");
@@ -43,12 +44,32 @@ test("verified full device presence revokes unused approved leave once and rever
  pair("2020-12-20","10:00","18:00","HR");coverage("2020-12-20");
  const before=l.summary(1).balance_minutes;
  assert.equal(reconcileApprovedLeaves(db),2);
- assert.equal(l.summary(1).balance_minutes,before+480+120-60);
+ assert.equal(l.summary(1).balance_minutes,before+480+120-60+60);
  for(const id of [1,2])assert.equal(decorateRequest(db,"leave",get(id)).status,"revoked");
  for(const id of [3,4,5,6])assert.equal(get(id).status,"approved");
+ const partial=decorateRequest(db,"leave",get(3));
+ assert.equal(partial.status,"approved");assert.equal(partial.usage.requested_minutes,120);assert.equal(partial.usage.present_minutes,60);assert.equal(partial.usage.used_minutes,60);assert.equal(partial.usage.refund_minutes,60);
+ assert.equal(partial.starttime,"10:00");assert.equal(partial.endtime,"12:00");
  assert.equal(reconcileApprovedLeaves(db),0);
- assert.equal(l.summary(1).balance_minutes,before+540);
+ assert.equal(l.summary(1).balance_minutes,before+600);
  assert.equal(db.prepare("SELECT count(*) n FROM leave_allocations").get().n,6);
  assert.equal(db.prepare("SELECT count(*) n FROM request_changes WHERE action='revoked'").get().n,2);
+ // Later verified source changes can adjust an approved partial settlement.
+ db.exec("UPDATE attendance_events SET occurred_at='2020-12-15 11:30:00' WHERE source_event_key='2020-12-1511:00'");
+ assert.equal(reconcileApprovedLeaves(db),0);
+ assert.equal(decorateRequest(db,"leave",get(3)).usage.used_minutes,90);
+ assert.equal(l.summary(1).balance_minutes,before+570);
+ db.exec("UPDATE attendance_events SET occurred_at='2020-12-15 10:00:00' WHERE source_event_key='2020-12-1511:00'");
+ assert.equal(reconcileApprovedLeaves(db),1);
+ assert.equal(l.summary(1).balance_minutes,before+660);
+ assert.equal(decorateRequest(db,"leave",get(3)).status,"revoked");
+ assert.equal(reconcileApprovedLeaves(db),0);
  }finally{db.close()}
+});
+
+test("actual absence retains ordinary paid allocation before approved excess",()=>{
+ assert.deepEqual(actualAllocation({paid_minutes:300,sick_minutes:180,unpaid_minutes:0,extra_minutes:0},360),{paid_minutes:300,sick_minutes:60,unpaid_minutes:0,extra_minutes:0});
+ assert.deepEqual(actualAllocation({paid_minutes:300,sick_minutes:0,unpaid_minutes:180,extra_minutes:0},120),{paid_minutes:120,sick_minutes:0,unpaid_minutes:0,extra_minutes:0});
+ assert.deepEqual(actualAllocation({paid_minutes:480,sick_minutes:0,unpaid_minutes:0,extra_minutes:180},360),{paid_minutes:360,sick_minutes:0,unpaid_minutes:0,extra_minutes:60});
+ assert.deepEqual(actualAllocation({paid_minutes:0,sick_minutes:0,unpaid_minutes:480,extra_minutes:0},0),{paid_minutes:0,sick_minutes:0,unpaid_minutes:0,extra_minutes:0});
 });

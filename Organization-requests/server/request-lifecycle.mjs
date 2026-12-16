@@ -5,7 +5,8 @@ const latest=(db,k,id)=>db.prepare("SELECT * FROM request_changes WHERE category
 export function decorateRequest(db,k,q){
  if(!q)return q;
  const x=latest(db,k,q.id);
- return {...q,revision:x?.revision??0,status:q.status==="rejected"&&["withdrawn","revoked"].includes(x?.action)?x.action:q.status,change_note:x?.note??null,changed_at:x?.created_at??null};
+ const usage=k==="leave"?db.prepare("SELECT requested_minutes,present_minutes,used_minutes,paid_minutes,sick_minutes,unpaid_minutes,extra_minutes,refund_minutes,grant_reversed_minutes,reconciled_at FROM leave_usage WHERE request_id=?").get(q.id):null;
+ return {...q,...(k==="leave"?{usage:usage??null}:{}),revision:x?.revision??0,status:q.status==="rejected"&&["withdrawn","revoked"].includes(x?.action)?x.action:q.status,change_note:x?.note??null,changed_at:x?.created_at??null};
 }
 export function checkRevision(db,k,id,expected=0){
  if(!Number.isSafeInteger(expected)||expected<0||expected!==(latest(db,k,id)?.revision??0))fail(409,"درخواست تغییر کرده است؛ جزئیات را دوباره باز کنید");
