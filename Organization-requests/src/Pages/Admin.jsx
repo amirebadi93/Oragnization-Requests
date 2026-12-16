@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api, statuses } from "../api";
 import S from "../Styles/Admin.module.css";
+import E from "../Styles/Employee.module.css";
 const kinds = {
   admin: "مدیر سیستم",
   hr_manager: "مدیر منابع انسانی",
@@ -181,6 +182,8 @@ export default function Admin({ employee, onLogout }) {
             <h2>مدیریت درخواست‌ها</h2>
             <div className={S.actions}>
               <select
+                className={E.attendanceSelect+" "+S.reviewSelect}
+                aria-label="وضعیت درخواست"
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
               >
@@ -191,7 +194,7 @@ export default function Admin({ employee, onLogout }) {
                   </option>
                 ))}
               </select>
-              <select aria-label="نوع درخواست" value={requestType} onChange={e=>setRequestType(e.target.value)}>
+              <select className={E.attendanceSelect+" "+S.reviewSelect} aria-label="نوع درخواست" value={requestType} onChange={e=>setRequestType(e.target.value)}>
                 <option value="all">همه انواع درخواست</option>
                 {Object.entries(reviewTypes).map(([k,label])=><option key={k} value={k}>{label}</option>)}
               </select>

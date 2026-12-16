@@ -213,3 +213,26 @@
 .lifecycleNotice{color:#f2bd84;background:#a76c221c;border:1px solid #967044;border-radius:8px;padding:12px;line-height:1.8;margin:0 0 16px;}
 
 .resetReviewFilters{white-space:normal;}
+
+/* Request review filters share the employee portal's customizable picker.
+   Override the generic admin form control rules only for these selects. */
+.shell .actions select.reviewSelect {
+  width:auto;
+  min-width:136px;
+  max-width:100%;
+  min-height:44px;
+  padding:10px 14px 10px 42px;
+  border:0;
+  border-bottom:1px solid #354657;
+  border-radius:0;
+  background-color:transparent;
+  color:#f1f4f9;
+  box-shadow:none;
+}
+.shell .actions select.reviewSelect:hover,
+.shell .actions select.reviewSelect:focus-visible {
+  border-bottom-color:#4dc7b7;
+}
+@media (max-width:480px){
+  .shell .actions select.reviewSelect{width:100%;min-width:0;}
+}
