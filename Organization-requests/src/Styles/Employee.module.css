@@ -723,3 +723,6 @@
 .editRequestActions{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;}
 .requestform textarea{background:#101820;border:1px solid #293848;border-radius:8px;color:#f1f4f9;font:inherit;padding:12px;min-height:80px;resize:vertical;}
 @media(max-width:600px){.personalRequestsTable th:last-child,.personalRequestsTable td:last-child{width:236px;min-width:236px;}.requestRowActions{grid-template-columns:112px 56px 56px;gap:6px;}}
+
+/* Overlapping leave is a correctable scheduling warning. */
+p.leaveOverlapWarning { color: #f1ca82; }

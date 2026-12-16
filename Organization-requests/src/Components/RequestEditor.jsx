@@ -18,7 +18,7 @@ export default function RequestEditor({request:r,busy,onSave,onClose,error}){
    onSave(attendance?{kind:type,date:d,punch_type:punch,starttime:start,endtime:end,location,reason}:{type,date:d,enddate:last,starttime:start,endtime:end,leavetype:leaveType,replacement});
   }catch(e){setLocalError(e.message)}
  }
- return <><h2>ویرایش درخواست</h2><p>ویرایش فقط پیش از اولین تأیید امکان‌پذیر است.</p>{(localError||error)&&<p role="alert" className={S.fieldError}>{localError||error}</p>}
+ return <><h2>ویرایش درخواست</h2><p>ویرایش فقط پیش از اولین تأیید امکان‌پذیر است.</p>{(localError||error)&&<p role="alert" className={(localError||error)==="بازه زمانی مرخصی با درخواست در انتظار بررسی یا تأییدشده تداخل دارد"?S.leaveOverlapWarning:S.fieldError}>{localError||error}</p>}
  <form className={S.requestform} onSubmit={submit}>
  <label>نوع درخواست<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(attendance?{forgotten:"فراموشی تردد",mission:"مأموریت"}:{hourly:"مرخصی ساعتی",daily:"مرخصی روزانه"}).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
  <JalaliDateInput name="edit-date" label="تاریخ شروع" value={date} onChange={setDate}/>

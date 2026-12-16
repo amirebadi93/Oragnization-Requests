@@ -84,7 +84,7 @@ function LeaveRequest({ onAdd, employee }) {
         انتخاب کنید.
       </p>
 
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={error==="بازه زمانی مرخصی با درخواست در انتظار بررسی یا تأییدشده تداخل دارد"?Styles.leaveOverlapWarning:undefined}>{error}</p>}
 
       <div className={Styles.card}>
         <div className={Styles.actions}>
