@@ -26,9 +26,8 @@ export default function LeaveBalance() {
         <>
           <div className={Styles.balanceCards}>
             {[
-              ["مانده مرخصی", data.balance_minutes],
+              ["مانده قابل استفاده", data.balance_minutes],
               ["سهمیه ماهانه", data.monthly_minutes],
-              ["مانده اولیه", data.opening_minutes],
             ].map(([label, m]) => (
               <div key={label} className={Styles.card}>
                 <p>{label}</p>
