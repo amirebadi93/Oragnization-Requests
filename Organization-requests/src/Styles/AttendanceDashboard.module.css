@@ -20,3 +20,5 @@
 .monthbar .arrow:focus-visible { outline:2px solid #4dc7b7; outline-offset:3px; }
 .monthbar .arrow:disabled { opacity:.35; cursor:default; }
 @media(max-width:480px){ .monthbar { gap:8px; width:min(100%,260px); } .monthLabel h2 { font-size:16px; } }
+
+.absent{color:#ffb6b6}

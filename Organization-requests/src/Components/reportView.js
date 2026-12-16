@@ -14,7 +14,7 @@ export function requestDescription(r){
  return [...(leaves.length?leaves:["بدون درخواست مرخصی"]),...missions].join("؛ ");
 }
 export function columns(mode){
- return mode==="daily"?["نام و نام خانوادگی","تاریخ","ورود","خروج","حضور","مرخصی / مأموریت","کسری کار"]:["نام و نام خانوادگی","واحد","موظفی","حضور","مرخصی","مأموریت","تأخیر","مهلت مصرفی","کسری برآوردی","کسری نهایی","اضافه‌کاری احتمالی","روز ناقص","روز نامشخص","وضعیت"];
+ return mode==="daily"?["نام و نام خانوادگی","تاریخ","ورود","خروج","حضور","مرخصی / مأموریت","کسری کار"]:["نام و نام خانوادگی","واحد","موظفی","حضور","مرخصی","مأموریت","تأخیر","مهلت مصرفی","کسری برآوردی","کسری نهایی","اضافه‌کاری احتمالی","روز ناقص","روز غیبت","روز با پوشش تأیید نشده","وضعیت"];
 }
 export function punchNotes(r){
  const valid=(r.punches||[]).filter(p=>!p.invalid);
@@ -35,6 +35,6 @@ export function rowValues(r,mode,excel=false){
   const note=[requestDescription(r),status,...punchNotes(r),r.pending?"درخواست در انتظار بررسی":"",r.coverage==="verified"?"پوشش تأیید شده":"پوشش تأیید نشده"].filter(Boolean).join("؛ ");
   return [r.user.name,formatJalali(r.date),time(r.entry)||"—",time(r.exit)||"—",d(r.presence,excel),note,excel?d(r.finalAbsence,excel):display];
  }
- return [r.user.name,r.user.department||"—",...["required","presence","leave","mission","late","allowance","estimatedAbsence","finalAbsence","overtime"].map(k=>d(r[k],excel)),r.incompleteDays,r.unknownDays,r.provisional?"مقدماتی":r.ongoing?"تا پایان روز قبل":"محاسبه شده"];
+ return [r.user.name,r.user.department||"—",...["required","presence","leave","mission","late","allowance","estimatedAbsence","finalAbsence","overtime"].map(k=>d(r[k],excel)),r.incompleteDays,r.absentDays,r.unverifiedDays,r.provisional?"مقدماتی":r.ongoing?"تا پایان روز قبل":"محاسبه شده"];
 }
 export {statuses};

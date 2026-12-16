@@ -44,13 +44,15 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
     const verified=coverageDays.get(date)===true;
     const fullyExcused=!off&&!observed&&calculation.absence===0;
     const definitive=!ongoing&&employed===true&&!calculation.incomplete&&!invalidOnly&&(off||verified);
-    const estimable=!ongoing&&employed!==false&&!calculation.incomplete&&!invalidOnly&&(completePair||fullyExcused||definitive);
-    const state=employed===false?"outside":ongoing?"ongoing":calculation.incomplete||invalidOnly?"incomplete":off?"off":completePair?"recorded":fullyExcused?"excused":definitive?"absent":"unknown";
+    // Calculate scheduled absence from available records, even before a full A5 snapshot.
+    // Verification and employment boundaries still govern final payroll figures.
+    const estimable=!ongoing&&employed!==false&&!calculation.incomplete&&!invalidOnly;
+    const state=employed===false?"outside":ongoing?"ongoing":calculation.incomplete||invalidOnly?"incomplete":off?"off":completePair?"recorded":fullyExcused?"excused":"absent";
     rows.push({...calculation,state,holiday:holidays.find(h=>h.date===date)?.name||null,employed,definitive,
       incomplete:calculation.incomplete||invalidOnly,pending,
-      required:employed===true&&!ongoing?calculation.required:employed===false?0:null,
+      required:employed===false?0:ongoing?null:calculation.required,
       entry:calculation.punchCount===1&&punches.filter(p=>!p.invalid)[0]?.direction==="unknown"?null:calculation.entry,
-      presence:completePair?calculation.presence:observed||invalidOnly?null:off||definitive?0:null,
+      presence:completePair?calculation.presence:observed||invalidOnly?null:estimable?0:null,
       late:estimable?calculation.late:off&&!ongoing?0:null,
       absence:estimable?calculation.absence:off&&!ongoing?0:null,
       overtime:completePair&&!ongoing?calculation.overtime:off&&!observed?0:null,
@@ -86,6 +88,6 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
   const relevant=resultRows.filter(r=>r.employed!==false&&r.state!=="off"&&r.state!=="ongoing");
   const provisional=!employment||relevant.some(r=>r.finalAbsence===null);
   return {month:key,start,end,asOf,employment:employment||null,coverage:relevant.length&&relevant.every(r=>r.coverage==="verified")?"verified":"unverified",provisional,ongoing:resultRows.some(r=>r.state==="ongoing"),graceLimit:MONTHLY_GRACE,
-    totals:{required:employment?sum("required"):null,presence:sum("presence"),leave:sum("leave"),mission:sum("mission"),overtime:sum("overtime"),late:sum("late"),allowance:sum("allowance"),estimatedAbsence:sum("estimatedAbsence"),finalAbsence:provisional?null:sum("finalAbsence"),unknownDays:rows.filter(r=>r.state==="unknown").length,incompleteDays:rows.filter(r=>r.incomplete).length,observedDays:rows.filter(r=>r.punchCount>0).length},
+    totals:{required:sum("required"),presence:sum("presence"),leave:sum("leave"),mission:sum("mission"),overtime:sum("overtime"),late:sum("late"),allowance:sum("allowance"),estimatedAbsence:sum("estimatedAbsence"),finalAbsence:provisional?null:sum("finalAbsence"),unknownDays:rows.filter(r=>r.state==="unknown").length,absentDays:relevant.filter(r=>r.state==="absent").length,unverifiedDays:relevant.filter(r=>r.coverage!=="verified").length,incompleteDays:rows.filter(r=>r.incomplete).length,observedDays:rows.filter(r=>r.punchCount>0).length},
     rows:resultRows};
 }

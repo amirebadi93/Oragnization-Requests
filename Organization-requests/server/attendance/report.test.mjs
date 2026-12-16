@@ -11,7 +11,7 @@ function fixture(){
  for(const [id,time,direction] of [[1,"2026-12-13 10:30:00","entry"],[1,"2026-12-13 18:00:00","exit"],[1,"2026-12-14 10:30:00","entry"],[1,"2026-12-14 18:00:00","exit"],[1,"2026-12-15 10:00:00","unknown"],[2,"2026-12-13 09:00:00","entry"]]) event.run(id,String(id),time,direction,"HR",id+time);
  return db;
 }
-test("month report isolates users, estimates grace, never invents absences",()=>{
+test("month report isolates users, estimates absence and grace without treating unverified data as final",()=>{
  const db=fixture();
  try{
  const r=attendanceMonth(db,1,"1405-09","2026-12-16");
@@ -23,8 +23,14 @@ test("month report isolates users, estimates grace, never invents absences",()=>
  assert.equal(get("2026-12-14").finalAbsence,null);
  assert.equal(get("2026-12-15").entry,null);
  assert.equal(get("2026-12-15").incomplete,true);
- assert.equal(get("2026-12-12").state,"unknown");
- assert.equal(get("2026-12-12").absence,null);
+ assert.equal(get("2026-12-12").state,"absent");
+ assert.equal(get("2026-12-12").absence,480);
+ assert.equal(get("2026-12-12").presence,0);
+ assert.equal(get("2026-12-12").finalAbsence,null);
+ assert.equal(r.totals.required,9360);
+ assert.equal(r.totals.unknownDays,0);
+ assert.equal(r.totals.absentDays,18);
+ assert.equal(r.totals.estimatedAbsence,7935);
  assert.equal(get("2026-12-16").state,"ongoing");
  assert.equal(r.totals.presence,900);
  assert.equal(r.totals.allowance,45);

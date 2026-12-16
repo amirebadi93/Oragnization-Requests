@@ -112,3 +112,22 @@ test("definitive grace bounds allow independent days after incomplete attendance
   assert.equal(report.totals.finalAbsence,null);
  }finally{db.close()}
 });
+
+test("standard required hours and no-punch absence estimates do not require employment setup or A5 verification",()=>{
+ const db=fixture();
+ try{
+  db.exec("UPDATE departments SET head_user_id=2 WHERE id=1; INSERT INTO attendance_requests(user_id,department_id,head_user_id,employee_name,employee_position,kind,date,starttime,endtime,location,reason,status,approved_starttime,approved_endtime) VALUES(1,1,2,'A A','Employee','mission','2026-12-12','10:00','14:00','Office','Work','approved','10:00','14:00');");
+  const q={mode:"daily",start:"2026-12-10",end:"2026-12-13",all:false,ids:[1]};
+  const daily=hrReport(db,q,"2026-12-14").rows;
+  assert.deepEqual(daily.map(r=>r.required),[240,0,480,480]);
+  assert.deepEqual(daily.map(r=>r.estimatedAbsence),[240,0,240,480]);
+  assert.deepEqual(daily.map(r=>r.state),["absent","off","absent","absent"]);
+  const m=hrReport(db,{...q,mode:"monthly"},"2026-12-14").rows[0];
+  assert.equal(m.required,1200);assert.equal(m.mission,240);assert.equal(m.estimatedAbsence,960);
+  assert.equal(m.absentDays,3);assert.equal(m.unknownDays,0);assert.equal(m.unverifiedDays,3);
+  assert.equal(m.provisional,true);assert.equal(m.finalAbsence,null);
+  employment(db,1,{start:"2026-12-12",end:null},2);
+  const bounded=hrReport(db,{...q,mode:"monthly"},"2026-12-14").rows[0];
+  assert.equal(bounded.required,960);assert.equal(bounded.estimatedAbsence,720);
+ }finally{db.close()}
+});

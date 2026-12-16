@@ -28,7 +28,7 @@ export function hrReport(db,b,asOf=today()){
    const completed=rows.filter(r=>r.state!=="ongoing");
    const sum=k=>completed.reduce((n,r)=>n+(r[k]??0),0);
    const provisional=!months[0].employment||completed.some(r=>r.state!=="off"&&r.finalAbsence===null);
-   result.push({user,required:months[0].employment?sum("required"):null,presence:sum("presence"),leave:sum("leave"),mission:sum("mission"),overtime:sum("overtime"),late:sum("late"),allowance:sum("allowance"),estimatedAbsence:sum("estimatedAbsence"),finalAbsence:provisional?null:sum("finalAbsence"),provisional,unknownDays:completed.filter(r=>r.state==="unknown").length,incompleteDays:completed.filter(r=>r.incomplete).length,ongoing:rows.some(r=>r.state==="ongoing")});
+   result.push({user,required:sum("required"),presence:sum("presence"),leave:sum("leave"),mission:sum("mission"),overtime:sum("overtime"),late:sum("late"),allowance:sum("allowance"),estimatedAbsence:sum("estimatedAbsence"),finalAbsence:provisional?null:sum("finalAbsence"),provisional,unknownDays:completed.filter(r=>r.state==="unknown").length,absentDays:completed.filter(r=>r.state==="absent").length,unverifiedDays:completed.filter(r=>r.state!=="off"&&r.coverage!=="verified").length,incompleteDays:completed.filter(r=>r.incomplete).length,ongoing:rows.some(r=>r.state==="ongoing")});
   }
  }
  if(b.mode==="daily")result.sort((a,b)=>a.date.localeCompare(b.date)||a.user.name.localeCompare(b.user.name,"fa"));

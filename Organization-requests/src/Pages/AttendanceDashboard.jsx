@@ -45,7 +45,7 @@ export default function AttendanceDashboard(){
   {error&&<div role="alert" className={A.warning}>{error}</div>}
   {!data&&!error&&<p role="status">در حال دریافت اطلاعات...</p>}
   {data&&<>
-   {data.provisional&&<div className={A.warning}>گزارش مقدماتی است؛ روزهای فاقد پوشش تأیید شده یا تاریخ همکاری، قطعی محسوب نمی‌شوند.</div>}
+   {data.provisional&&<div className={A.warning}>غیبت و ساعات موظفی بر اساس برنامه کاری و ترددهای موجود محاسبه شده‌اند. تا تأیید کامل داده‌های تردد و تاریخ همکاری، کسری کار برآوردی است.</div>}
    {data.ongoing&&<p className={A.info}>خلاصه ماه تا پایان روز قبل است؛ تردد روز جاری در جدول قابل مشاهده است.</p>}
    <div className={A.metrics}>{[
     ["حضور ثبت‌شده",t.presence,"از اولین تا آخرین تردد معتبر"],
@@ -56,7 +56,7 @@ export default function AttendanceDashboard(){
     [data.provisional?"کسری کار برآوردی":"کسری کار",data.provisional?t.estimatedAbsence:t.finalAbsence,"پس از مهلت مجاز"]
    ].map(([label,value,note])=><div key={label} className={S.card+" "+A.metric}><p>{label}</p><h2>{duration(value)}</h2><small>{note}</small></div>)}</div>
    <div className={S.card}><div className={A.graceHead}><div><h2>مهلت مجاز تأخیر ماهانه</h2><p>مصرف برآوردی بر اساس سوابق قابل محاسبه</p></div><strong>{fa(t.allowance)} / {fa(data.graceLimit)} دقیقه</strong></div><div className={A.track} role="progressbar" aria-label="مهلت مصرف شده" aria-valuenow={t.allowance} aria-valuemax={data.graceLimit} aria-valuemin={0}><div style={{width:Math.min(100,t.allowance/data.graceLimit*100)+"%"}}/></div><p>{fa(Math.max(0,data.graceLimit-t.allowance))} دقیقه باقی‌مانده (برآوردی)</p></div>
-   <div className={A.info}><span>{fa(t.observedDays)} روز دارای تردد</span><span>{fa(t.incompleteDays)} روز تردد ناقص</span><span>{fa(t.unknownDays)} روز بدون داده تأییدشده</span></div>
+   <div className={A.info}><span>{fa(t.observedDays)} روز دارای تردد</span><span>{fa(t.incompleteDays)} روز تردد ناقص</span><span>موظفی: {duration(t.required)}</span><span>{fa(t.absentDays)} روز غیبت / غیبت با پوشش جزئی</span><span>{fa(t.unverifiedDays)} روز با پوشش تأیید نشده</span></div>
    <div className={S.card}><h2>گزارش روزانه تردد</h2><div className={S.tablewrap}><table className={S.table+" "+A.table}><thead><tr>{["تاریخ","ورود","خروج","حضور","مرخصی","مأموریت","کسری برآوردی","وضعیت","جزئیات"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>
     {[...data.rows].reverse().map(r=><tr key={r.date}><td>{formatJalali(r.date)}</td><td dir="ltr">{clock(r.entry)}</td><td dir="ltr">{clock(r.exit)}</td><td>{short(r.presence)}</td><td>{short(r.leave)}</td><td>{short(r.mission)}</td><td>{short(r.finalAbsence??r.estimatedAbsence)}</td><td><span className={A[r.state]||A.unknown}>{labels[r.state]}</span>{punchNotes(r).map(note=><p key={note}>{note}</p>)}</td><td><button type="button" className={A.detailButton} aria-expanded={expanded===r.date} onClick={()=>setExpanded(old=>old===r.date?null:r.date)}>مشاهده</button></td></tr>)}
    </tbody></table></div>
