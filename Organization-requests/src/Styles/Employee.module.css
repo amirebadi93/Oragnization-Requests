@@ -671,5 +671,45 @@
   overflow-wrap: anywhere;
 }
 
-.requestRowActions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;}
-.requestRowActions button{white-space:nowrap;}
+/* Reserve identical action slots even when printing is unavailable. */
+.personalRequestsTable th:last-child,
+.personalRequestsTable td:last-child {
+  width: 220px;
+  min-width: 220px;
+  text-align: center;
+}
+.requestRowActions {
+  display: grid;
+  grid-template-columns: 132px 64px;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  direction: rtl;
+  margin-inline: auto;
+}
+.requestRowActions button {
+  white-space: nowrap;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 8px;
+  font-size: 12px;
+}
+.requestDetailsButton { grid-column: 1; grid-row: 1; }
+.requestRowActions .requestPrintButton {
+  grid-column: 2;
+  grid-row: 1;
+  background: #17343b;
+  border: 1px solid #37636a;
+  color: #81e0d2;
+}
+.requestRowActions .requestPrintButton:hover:not(:disabled) {
+  background: #235158;
+}
+@media (max-width: 600px) {
+  .personalRequestsTable th:last-child,
+  .personalRequestsTable td:last-child {width: 192px;min-width:192px;}
+  .requestRowActions {grid-template-columns:112px 56px;gap:6px;}
+}
+

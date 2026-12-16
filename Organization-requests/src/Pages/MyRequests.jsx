@@ -24,13 +24,13 @@ function MyRequests({requests}){
  return <section className={Styles.page}>
  <h1>درخواست‌های من</h1>{error&&<p role="alert">{error}</p>}
  <div className={Styles.card}>
- {!rows.length?<p>هنوز درخواستی ثبت نشده است.</p>:<div className={Styles.tablewrap}><table className={Styles.table}>
+ {!rows.length?<p>هنوز درخواستی ثبت نشده است.</p>:<div className={Styles.tablewrap}><table className={`${Styles.table} ${Styles.personalRequestsTable}`}>
  <thead><tr>{["نوع درخواست","تاریخ","ساعت","جانشین / مکان","وضعیت","عملیات"].map(x=><th key={x}>{x}</th>)}</tr></thead>
  <tbody>{rows.map(r=><tr key={(r.kind?"attendance:":"leave:")+r.id}>
  <td>{types[r.kind||r.type]}{!r.kind&&r.leavetype&&<small> — {r.leavetype}</small>}</td><td>{formatJalali(r.date)}{r.type==="daily"&&r.enddate!==r.date?" تا "+formatJalali(r.enddate):""}</td>
  <td>{r.starttime||r.endtime?(r.starttime||"—")+" / "+(r.endtime||"—"):"—"}</td>
  <td>{r.location||r.replacement||"—"}</td><td>{statuses[r.status]||r.status}</td>
- <td><div className={Styles.requestRowActions}><button type="button" className={Styles.secondarybutton} disabled={busy} onClick={()=>r.kind?open(r.id):openLeave(r.id)}>مشاهده جزئیات</button>{(r.status==="approved"||(r.kind&&r.status==="rejected"))&&<button type="button" className={Styles.secondarybutton} disabled={busy} onClick={()=>r.kind?open(r.id,true):openLeave(r.id,true)}>چاپ</button>}</div></td></tr>)}</tbody>
+ <td><div className={Styles.requestRowActions}><button type="button" className={`${Styles.secondarybutton} ${Styles.requestDetailsButton}`} disabled={busy} onClick={()=>r.kind?open(r.id):openLeave(r.id)}>مشاهده جزئیات</button>{(r.status==="approved"||(r.kind&&r.status==="rejected"))&&<button type="button" className={`${Styles.secondarybutton} ${Styles.requestPrintButton}`} disabled={busy} onClick={()=>r.kind?open(r.id,true):openLeave(r.id,true)}>چاپ</button>}</div></td></tr>)}</tbody>
  </table></div>}</div>
  {detail&&<div ref={detailRef} className={Styles.card+" "+Styles.attendanceDetails}>
  <h2>{types[detail.kind]}</h2><p>{detail.employee_name} — {detail.employee_position}</p>
