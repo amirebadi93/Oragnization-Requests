@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {ledger,MONTHLY} from "../leave.mjs";
+import {ledger} from "../leave.mjs";
 import {jalaliToISO} from "../../src/jalali.js";
 const iso=s=>jalaliToISO(s);
 function setup(){
@@ -26,19 +26,33 @@ test("initialize all active personnel once, preserve existing balances and exclu
  assert.equal(db.prepare("SELECT count(*) n FROM leave_accounts").get().n,4);
  }finally{db.close()}
 });
-test("monthly reset expires unused allowance, grants and negative balance; skips old months and is idempotent across year boundary",()=>{
+test("monthly credit carries forward unused balance, grants and negative balance, with annual cap and idempotence",()=>{
  const db=setup();
  try{
  const l=ledger(db),start=iso("1405/09/25"),next=iso("1405/10/01");
  l.initializeMissing(1,start);
  l.add(2,start,"adjustment",-900,"used");l.add(3,start,"adjustment",300,"bonus");l.add(4,start,"adjustment",-1200,"all-used");l.add(5,start,"adjustment",-1300,"negative");
- for(const id of [2,3,4,5]){assert.equal(l.summary(id,next).balance_minutes,MONTHLY);assert.equal(l.summary(id,next).balance_minutes,MONTHLY);}
+ for(const [id,expected] of [[2,1500],[3,2700],[4,1200],[5,1100]]){assert.equal(l.summary(id,next).balance_minutes,expected);assert.equal(l.summary(id,next).balance_minutes,expected);}
  const end=iso("1406/01/01");
  l.add(2,next,"adjustment",-120,"same-day");
- assert.equal(l.summary(2,next).balance_minutes,1080);
- assert.equal(l.summary(2,end).balance_minutes,1200);
- assert.equal(l.summary(2,end).balance_minutes,1200);
- assert.equal(db.prepare("SELECT count(*) n FROM leave_transactions WHERE user_id=2 AND event_key LIKE 'reset:%'").get().n,4);
+ assert.equal(l.summary(2,next).balance_minutes,1380);
+ assert.equal(l.summary(2,end).balance_minutes,4980);
+ assert.equal(l.summary(2,end).balance_minutes,4980);
+ assert.equal(l.summary(3,end).balance_minutes,5520);
+ assert.equal(db.prepare("SELECT count(*) n FROM leave_transactions WHERE user_id=2 AND event_key LIKE 'month:%'").get().n,4);
  assert.equal(db.prepare("SELECT count(*) n FROM leave_transactions WHERE event_key='used'").get().n,1);
+ }finally{db.close()}
+});
+test("previous reset entries are reversed once without deleting history",()=>{
+ const db=setup();
+ try{
+ const l=ledger(db),start=iso("1405/09/25"),next=iso("1405/10/01");
+ l.initializeMissing(1,start);
+ l.add(2,start,"adjustment",-900,"used");
+ l.add(2,next,"accrual",900,"reset:2:1405:10");
+ assert.equal(l.summary(2,next).balance_minutes,1500);
+ assert.equal(l.summary(2,next).balance_minutes,1500);
+ assert.equal(db.prepare("SELECT count(*) n FROM leave_transactions WHERE event_key='reset:2:1405:10'").get().n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM leave_transactions WHERE event_key='undo-reset:2:1405:10'").get().n,1);
  }finally{db.close()}
 });

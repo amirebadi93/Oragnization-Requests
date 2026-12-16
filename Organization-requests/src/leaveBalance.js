@@ -12,8 +12,8 @@ export const formatMinutes = (m) => {
   );
 };
 export const leaveKinds = {
-  accrual: "سهمیه ماهانه (سابق)",
-  reset: "بازنشانی سهمیه ماهانه",
+  accrual: "سهمیه ماهانه",
+  reset: "بازنشانی سهمیه ماهانه (سابق)",
   carryover: "سقف انتقال سالانه",
   deduction: "مرخصی تایید شده",
   adjustment: "اصلاح منابع انسانی",
