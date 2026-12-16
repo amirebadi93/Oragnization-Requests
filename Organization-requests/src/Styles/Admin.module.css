@@ -171,3 +171,32 @@
 
 .detailHeaderActions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex-shrink:0;}
 @media(max-width:480px){.detailHeaderActions{flex-shrink:1}.detailDialog .closeDetails{padding:8px 12px;}}
+
+/* Match the employee workspace background and frosted-glass surfaces. */
+@media screen {
+  .workspace .shell {
+    background: #080c12 url(../assets/2277.webp) center / cover no-repeat;
+  }
+  .shell .card {
+    background: rgba(8, 12, 18, 0.18);
+    border-color: #263545;
+    border-radius: 12px;
+  }
+  .shell > .card {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .shell .card .card {
+    background: rgba(8, 12, 18, 0.16);
+  }
+  .shell .card th {
+    background: rgba(20, 34, 48, 0.42);
+  }
+  .shell .roleCard,
+  .shell .card .metric {
+    background: rgba(17, 30, 42, 0.45);
+  }
+  @supports not ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+    .shell > .card { background: rgba(8, 12, 18, 0.88); }
+  }
+}
