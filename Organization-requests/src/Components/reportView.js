@@ -6,12 +6,21 @@ export const currentMonth=()=>{
  return {year:parts.year,month:parts.month.padStart(2,"0"),day:parts.day.padStart(2,"0")};
 };
 export const stateNames={ongoing:"روز جاری",recorded:"تردد ثبت شده",incomplete:"تردد ناقص",off:"تعطیل",excused:"پوشش کامل مجاز",unknown:"داده تأیید نشده",outside:"خارج از همکاری",absent:"غیبت"};
-const label=q=>q.status==="approved"?"تأیید شده":q.status==="rejected"?"رد شده":"درخواست تأیید نشده";
+const label=q=>statuses[q.status]||"درخواست تأیید نشده";
 const interval=q=>q.type==="daily"?"روزانه":(q.approved_starttime||q.starttime||"—")+" تا "+(q.approved_endtime||q.endtime||"—");
 export function requestDescription(r){
- const leaves=r.leaves.map(q=>q.leavetype+" "+interval(q)+" ("+label(q)+")"+(q.paid_minutes!=null?" — تفکیک کل درخواست: استحقاقی "+duration(q.paid_minutes)+"، استعلاجی "+duration(q.sick_minutes)+"، بدون حقوق "+duration(q.unpaid_minutes)+"، افزایش سهمیه "+duration(q.extra_minutes):""));
- const missions=r.missions.map(q=>"مأموریت "+interval(q)+" ("+label(q)+")");
- return [...(leaves.length?leaves:["بدون درخواست مرخصی"]),...missions].join("؛ ");
+ const approved=r.leaves.filter(q=>q.status==="approved");
+ const missions=r.missions.filter(q=>q.status==="approved");
+ const notes=[];
+ if(approved.length){
+  const minutes=r.approvedLeaveMinutes??0;
+  const categories=[...new Set(approved.flatMap(q=>{const a=q.usage||q;if(a.paid_minutes==null)return [q.leavetype];return [["استحقاقی",a.paid_minutes],["استعلاجی",a.sick_minutes],["بدون حقوق",a.unpaid_minutes]].filter(([,n])=>n>0).map(([k])=>k)}))];
+  notes.push("مرخصی تأییدشده: "+duration(minutes)+(categories.length?" ("+categories.join("، ")+")":"")+(approved.length>1?" — تجمیع "+approved.length+" درخواست":""));
+  if(!r.incomplete&&r.state!=="ongoing"&&r.leave!=null&&r.leave!==minutes)notes.push("پوشش مرخصی: "+duration(r.leave));
+ }
+ if(missions.length)notes.push("مأموریت تأییدشده: "+duration(r.approvedMissionMinutes??0)+(missions.length>1?" — تجمیع "+missions.length+" درخواست":"")+(r.state!=="ongoing"&&!r.incomplete&&r.mission!=null&&r.mission!==r.approvedMissionMinutes?"؛ پوشش مأموریت: "+duration(r.mission):""));
+ for(const q of [...r.leaves,...r.missions].filter(q=>q.status!=="approved"&&!["withdrawn","revoked"].includes(q.status)))notes.push((q.leavetype||"مأموریت")+" "+interval(q)+" ("+label(q)+")");
+ return notes.join("؛ ")||"بدون مرخصی یا مأموریت";
 }
 export function columns(mode){
  return mode==="daily"?["نام و نام خانوادگی","تاریخ","ورود","خروج","حضور","مرخصی / مأموریت","کسری کار"]:["نام و نام خانوادگی","واحد","موظفی","حضور","مرخصی","مأموریت","تأخیر","مهلت مصرفی","کسری برآوردی","کسری نهایی","اضافه‌کاری احتمالی","روز ناقص","روز غیبت","روز با پوشش تأیید نشده","وضعیت"];

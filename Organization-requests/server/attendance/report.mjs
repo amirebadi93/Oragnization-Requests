@@ -1,4 +1,5 @@
 import { decorateRequest } from "../request-lifecycle.mjs";
+import { effectiveDayLeaves } from "../leave-overlap.mjs";
 import { calculateDay, monthKey, MONTHLY_GRACE, summarizeDays } from "./calculate.mjs";
 import { today } from "../leave.mjs";
 import { jalaliToISO } from "../../src/jalali.js";
@@ -34,7 +35,7 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
     const punches=events.filter(e=>e.occurred_at.slice(0,10)===date);
     const dayLeaves=leaves.filter(q=>q.date<=date&&q.enddate>=date);
     const dayMissions=missions.filter(q=>q.date===date);
-    const calculation=calculateDay({date,events:punches,leaves:dayLeaves,missions:dayMissions.map(q=>({...q,starttime:q.approved_starttime||q.starttime,endtime:q.approved_endtime||q.endtime})),holidays:holidayDates});
+    const calculation=calculateDay({date,events:punches,leaves:effectiveDayLeaves(dayLeaves,date,holidayDates),missions:dayMissions.map(q=>({...q,starttime:q.approved_starttime||q.starttime,endtime:q.approved_endtime||q.endtime})),holidays:holidayDates});
     const observed=calculation.punchCount>0, ongoing=date===asOf;
     const pending=[...dayLeaves,...dayMissions,...corrections.filter(q=>q.date===date)].some(q=>q.status==="pending_head"||q.status==="pending_hr");
     const invalidOnly=!observed&&punches.some(p=>p.invalid);

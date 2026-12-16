@@ -1,4 +1,5 @@
 import { reconcileApprovedLeaves } from "./attendance/reconcile-leave.mjs";
+import { assertNoLeaveConflict } from "./leave-overlap.mjs";
 import { decorateRequest, ownerRequest, withdrawRequest, recordChange, checkRevision } from "./request-lifecycle.mjs";
 import { submissionRoute, autoApproveLeave, finalizeLeave } from "./approval.mjs";
 import { employment, verifyCoverage } from "./attendance/coverage.mjs";
@@ -425,6 +426,7 @@ const server = http.createServer(async (req, res) => {
     if (path === "/api/requests" && method === "POST") {
       const {type,start,end,st,et,days,lt,c,replacement}=leaveFields(b);
       const id = tx(() => {
+        assertNoLeaveConflict(db,a.id,{type,date:start,enddate:end,starttime:st,endtime:et});
         const route = submissionRoute(db,a);
         const id = run(
           "INSERT INTO requests(user_id,department_id,head_user_id,employee_name,type,date,enddate,starttime,endtime,days,leavetype,replacement) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -463,6 +465,7 @@ const server = http.createServer(async (req, res) => {
       return response(res,200,tx(()=>{
         const q=ownerRequest(db,"leave",a,id,b.expected_revision,true);
         const {type,start,end,st,et,days,lt,c,replacement}=leaveFields(b);
+        assertNoLeaveConflict(db,a.id,{type,date:start,enddate:end,starttime:st,endtime:et},id);
         run("UPDATE requests SET type=?,date=?,enddate=?,starttime=?,endtime=?,days=?,leavetype=?,replacement=? WHERE id=?",type,start,end,st,et,days,lt,replacement,id);
         run("INSERT INTO request_leave_cost VALUES(?,?,?) ON CONFLICT(request_id) DO UPDATE SET minutes=excluded.minutes,workdays=excluded.workdays",id,c.minutes,c.workdays);
         const updated=one("SELECT * FROM requests WHERE id=?",id);
@@ -540,7 +543,10 @@ const server = http.createServer(async (req, res) => {
             : stage === "head" && !combined
               ? "pending_hr"
               : "approved";
-        if (next === "approved") finalizeLeave(db,q,a,leave,b);
+        if (next === "approved") {
+          assertNoLeaveConflict(db,q.user_id,q,q.id,{approvedOnly:true});
+          finalizeLeave(db,q,a,leave,b);
+        }
         run("UPDATE requests SET status=? WHERE id=?", next, id);
         run(
           "INSERT INTO request_actions(request_id,actor_id,stage,decision,self_approval,note) VALUES (?,?,?,?,?,?)",

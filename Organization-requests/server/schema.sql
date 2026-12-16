@@ -57,3 +57,6 @@ CREATE TABLE IF NOT EXISTS request_changes(id INTEGER PRIMARY KEY,category TEXT 
 
 -- Actual usage is separate from original approved leave and allocations.
 CREATE TABLE IF NOT EXISTS leave_usage(request_id INTEGER PRIMARY KEY REFERENCES requests(id),requested_minutes INTEGER NOT NULL CHECK(requested_minutes>0),present_minutes INTEGER NOT NULL CHECK(present_minutes>=0),used_minutes INTEGER NOT NULL CHECK(used_minutes>=0),paid_minutes INTEGER NOT NULL CHECK(paid_minutes>=0),sick_minutes INTEGER NOT NULL CHECK(sick_minutes>=0),unpaid_minutes INTEGER NOT NULL CHECK(unpaid_minutes>=0),extra_minutes INTEGER NOT NULL CHECK(extra_minutes>=0),refund_minutes INTEGER NOT NULL CHECK(refund_minutes>=0),grant_reversed_minutes INTEGER NOT NULL CHECK(grant_reversed_minutes>=0),revision INTEGER NOT NULL CHECK(revision>0),evidence_json TEXT NOT NULL,reconciled_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,CHECK(requested_minutes=present_minutes+used_minutes),CHECK(used_minutes=paid_minutes+sick_minutes+unpaid_minutes),CHECK(extra_minutes<=paid_minutes));
+
+-- Historical duplicate leave intervals are retained separately from approvals.
+CREATE TABLE IF NOT EXISTS leave_overlap(request_id INTEGER PRIMARY KEY REFERENCES requests(id),minutes INTEGER NOT NULL CHECK(minutes>0),intervals_json TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);

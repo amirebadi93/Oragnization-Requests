@@ -135,6 +135,8 @@ export function calculateDay({
     presence: incomplete ? null : sum(presence),
     leave: leaveCredit,
     mission: missionCredit,
+    approvedLeaveMinutes:sum(leaveIn),
+    approvedMissionMinutes:sum(missionIn),
     late: incomplete ? null : late,
     absence: incomplete ? null : Math.max(0, required - covered),
     overtime: incomplete ? null : sum(presence) - sum(inShift),
