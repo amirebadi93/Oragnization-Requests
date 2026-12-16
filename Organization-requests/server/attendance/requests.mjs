@@ -50,6 +50,14 @@ export function attendanceRequests(db) {
       q.date + " 00:00:00",
       q.date + " 24:00:00",
     );
+  // Half-open intervals: adjacent missions are allowed; pending and approved
+  // missions reserve their requested or final approved time range.
+  function missionConflict(userId,d,start,end,excludeId=0){
+    return one(
+      "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind='mission' AND status IN ('pending_head','pending_hr','approved') AND id<>? AND COALESCE(approved_starttime,starttime)<? AND COALESCE(approved_endtime,endtime)>?",
+      userId,d,excludeId,end,start
+    );
+  }
   function submit(a, b) {
     const d = date(b.date),
       reason = text(b.reason, 1000),
@@ -74,17 +82,15 @@ export function attendanceRequests(db) {
     if (start && end && start >= end) fail(400, "ساعت پایان نامعتبر");
     return tx(() => {
       const route = submissionRoute(db,a);
-      if (
+      if (kind === "mission") {
+        if (missionConflict(a.id,d,start,end))
+          fail(409,"بازه زمانی مأموریت با درخواست در انتظار بررسی یا تأییدشده تداخل دارد");
+      } else if (
         one(
-          "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind=? AND status IN ('pending_head','pending_hr') AND (kind<>'forgotten' OR punch_type=? OR punch_type='both' OR ?='both')",
-          a.id,
-          d,
-          kind,
-          type,
-          type,
+          "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind='forgotten' AND status IN ('pending_head','pending_hr') AND (punch_type=? OR punch_type='both' OR ?='both')",
+          a.id,d,type,type,
         )
-      )
-        fail(409, kind === "forgotten" ? "برای این تاریخ و نوع تردد، درخواست دیگری در انتظار بررسی است" : "درخواست مشابه در انتظار بررسی است");
+      ) fail(409,"برای این تاریخ و نوع تردد، درخواست دیگری در انتظار بررسی است");
       const id = run(
         "INSERT INTO attendance_requests(user_id,department_id,head_user_id,employee_name,employee_position,kind,date,punch_type,starttime,endtime,location,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         a.id,
@@ -160,6 +166,8 @@ export function attendanceRequests(db) {
           )
             fail(400, "ساعت ورود واقعی ثبت نشده است");
         }
+        if(q.kind === "mission" && missionConflict(q.user_id,q.date,start,end,q.id))
+          fail(409,"بازه زمانی مأموریت با درخواست دیگری تداخل دارد");
         if (q.kind === "forgotten") {
           const u = one("SELECT punch_id FROM users WHERE id=?", q.user_id);
           for (const [direction, t] of [

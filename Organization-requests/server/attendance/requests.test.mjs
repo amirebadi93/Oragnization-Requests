@@ -100,3 +100,36 @@ test("pending forgotten requests conflict only for overlapping punch types on th
   assert.equal(api.submit(a,request("entry","2020-12-16")).status,"pending_head");
  }finally{db.close()}
 });
+
+test("same-day missions allow separate or adjacent intervals and reject overlaps including final extensions",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
+  db.exec("INSERT INTO departments(id,name) VALUES(1,'HR')");
+  const add=db.prepare("INSERT INTO users(id,punch_id,first_name,last_name,email,username,password_hash,department_id,role_id) VALUES(?,?,?,?,?,?,?,1,(SELECT id FROM roles WHERE kind=?))");
+  for(const [id,kind] of [[1,"hr_client"],[2,"hr_manager"],[3,"employee"]])add.run(id,String(id),"Test",kind,id+"@example.invalid","u"+id,"unused",kind);
+  db.exec("UPDATE departments SET head_user_id=2 WHERE id=1");
+  const api=attendanceRequests(db),a={id:1,kind:"hr_client",department_id:1,name:"Client"},hr={id:2,kind:"hr_manager",department_id:1,name:"HR"},other={id:3,kind:"employee",department_id:1,name:"Other"};
+  const request=(starttime,endtime,date="2020-12-13")=>({kind:"mission",date,starttime,endtime,location:"Office",reason:"Duty"});
+  const conflict=fn=>assert.throws(fn,e=>e.status===409);
+  const first=api.submit(a,request("10:00","14:00"));
+  const second=api.submit(a,request("15:00","17:00"));
+  assert.equal(first.status,"pending_head");assert.equal(second.status,"pending_head");
+  for(const [start,end] of [["10:00","14:00"],["13:00","16:00"],["11:00","12:00"],["09:00","18:00"]])conflict(()=>api.submit(a,request(start,end)));
+  const adjacent=api.submit(a,request("14:00","15:00"));
+  api.decide(hr,adjacent.id,{decision:"reject",note:"Retry"});
+  const retry=api.submit(a,request("14:00","15:00"));
+  api.decide(hr,retry.id,{decision:"reject",note:"Not needed"});
+  assert.equal(api.submit(a,request("10:00","14:00","2020-12-14")).status,"pending_head");
+  assert.equal(api.submit(other,request("10:00","14:00")).status,"pending_head");
+  db.prepare("INSERT INTO attendance_events(user_id,punch_id,occurred_at,direction,source,source_event_key) VALUES(1,'1','2020-12-13 15:30:00','entry','HR','test-arrival')").run();
+  conflict(()=>api.decide(hr,first.id,{decision:"approve",approved_endtime:"15:30",note:"Verified arrival"}));
+  assert.equal(api.detail(a,first.id).status,"pending_head");
+  assert.equal(api.detail(a,first.id).actions.length,0);
+  assert.equal(api.decide(hr,first.id,{decision:"approve"}).status,"approved");
+  conflict(()=>api.submit(a,request("12:00","13:00")));
+  assert.equal(api.decide(hr,second.id,{decision:"approve"}).status,"approved");
+  const gap=api.submit(a,request("14:00","15:00"));
+  assert.equal(api.decide(hr,gap.id,{decision:"approve"}).status,"approved");
+ }finally{db.close()}
+});
