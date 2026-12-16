@@ -1,3 +1,4 @@
+import { decorateRequest, ownerRequest, withdrawRequest, recordChange, checkRevision } from "./request-lifecycle.mjs";
 import { submissionRoute, autoApproveLeave, finalizeLeave } from "./approval.mjs";
 import { employment, verifyCoverage } from "./attendance/coverage.mjs";
 import { hrReport } from "./attendance/hr-report.mjs";
@@ -157,6 +158,25 @@ const time = (v) => {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) fail(400, "ساعت نامعتبر");
   return v;
 };
+function leaveFields(b){
+      const type = b.type;
+      if (!["daily", "hourly"].includes(type)) fail(400, "نوع درخواست نامعتبر");
+      const start = date(b.date),
+        end = type === "daily" ? date(b.enddate) : start;
+      if (end < start) fail(400, "تاریخ پایان نامعتبر");
+      const st = type === "hourly" ? time(b.starttime) : null,
+        et = type === "hourly" ? time(b.endtime) : null;
+      if (st && et <= st) fail(400, "ساعت پایان نامعتبر");
+      const c = cost(
+        { type, date: start, enddate: end, starttime: st, endtime: et },
+        holidayDates(),
+      );
+      const days = type === "daily" ? c.workdays : null;
+      const lt = type === "daily" ? str(b.leavetype) : "استحقاقی";
+      if (!["استحقاقی", "استعلاجی", "بدون حقوق"].includes(lt))
+        fail(400, "نوع مرخصی نامعتبر");
+      return {type,start,end,st,et,days,lt,c,replacement:str(b.replacement)};
+}
 function roleAllowed(actor, target) {
   return (
     actor.kind === "admin" ||
@@ -380,6 +400,11 @@ const server = http.createServer(async (req, res) => {
     if (path === "/api/attendance/review" && method === "GET")
       return response(res, 200, attendance.list(a, true));
     const attendancePath = path.match(/^\/api\/attendance\/requests\/(\d+)$/);
+    if (attendancePath && method === "PATCH")
+      return response(res,200,attendance.edit(a,int(attendancePath[1]),b));
+    const attendanceWithdraw=path.match(/^\/api\/attendance\/requests\/(\d+)\/withdraw$/);
+    if(attendanceWithdraw && method==="POST")
+      return response(res,200,tx(()=>withdrawRequest(db,"attendance",a,int(attendanceWithdraw[1]),b.expected_revision)));
     if (attendancePath && method === "GET")
       return response(res, 200, attendance.detail(a, int(attendancePath[1])));
     if (attendancePath && method === "POST")
@@ -395,25 +420,10 @@ const server = http.createServer(async (req, res) => {
         all(
           "SELECT q.*,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q WHERE user_id=? ORDER BY created_at DESC,id DESC",
           a.id,
-        ),
+        ).map(q=>decorateRequest(db,"leave",q)),
       );
     if (path === "/api/requests" && method === "POST") {
-      const type = b.type;
-      if (!["daily", "hourly"].includes(type)) fail(400, "نوع درخواست نامعتبر");
-      const start = date(b.date),
-        end = type === "daily" ? date(b.enddate) : start;
-      if (end < start) fail(400, "تاریخ پایان نامعتبر");
-      const st = type === "hourly" ? time(b.starttime) : null,
-        et = type === "hourly" ? time(b.endtime) : null;
-      if (st && et <= st) fail(400, "ساعت پایان نامعتبر");
-      const c = cost(
-        { type, date: start, enddate: end, starttime: st, endtime: et },
-        holidayDates(),
-      );
-      const days = type === "daily" ? c.workdays : null;
-      const lt = type === "daily" ? str(b.leavetype) : "استحقاقی";
-      if (!["استحقاقی", "استعلاجی", "بدون حقوق"].includes(lt))
-        fail(400, "نوع مرخصی نامعتبر");
+      const {type,start,end,st,et,days,lt,c,replacement}=leaveFields(b);
       const id = tx(() => {
         const route = submissionRoute(db,a);
         const id = run(
@@ -429,7 +439,7 @@ const server = http.createServer(async (req, res) => {
           et,
           days,
           lt,
-          str(b.replacement),
+          replacement,
         ).lastInsertRowid;
         run(
           "INSERT INTO request_leave_cost VALUES (?,?,?)",
@@ -446,6 +456,22 @@ const server = http.createServer(async (req, res) => {
         one("SELECT q.*,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q WHERE id=?", Number(id)),
       );
     }
+    const leaveEdit=path.match(/^\/api\/requests\/(\d+)$/);
+    if(leaveEdit&&method==="PATCH"){
+      const id=int(leaveEdit[1]);
+      return response(res,200,tx(()=>{
+        const q=ownerRequest(db,"leave",a,id,b.expected_revision,true);
+        const {type,start,end,st,et,days,lt,c,replacement}=leaveFields(b);
+        run("UPDATE requests SET type=?,date=?,enddate=?,starttime=?,endtime=?,days=?,leavetype=?,replacement=? WHERE id=?",type,start,end,st,et,days,lt,replacement,id);
+        run("INSERT INTO request_leave_cost VALUES(?,?,?) ON CONFLICT(request_id) DO UPDATE SET minutes=excluded.minutes,workdays=excluded.workdays",id,c.minutes,c.workdays);
+        const updated=one("SELECT * FROM requests WHERE id=?",id);
+        recordChange(db,"leave",q,"edited",a.id,"ویرایش درخواست پیش از تأیید",updated);
+        return decorateRequest(db,"leave",updated);
+      }));
+    }
+    const leaveWithdraw=path.match(/^\/api\/requests\/(\d+)\/withdraw$/);
+    if(leaveWithdraw&&method==="POST")
+      return response(res,200,tx(()=>withdrawRequest(db,"leave",a,int(leaveWithdraw[1]),b.expected_revision)));
     if (path === "/api/review" && method === "GET") {
       if (!hr(a) && a.kind !== "head") fail(403, "دسترسی غیرمجاز");
       const sql =
@@ -453,13 +479,13 @@ const server = http.createServer(async (req, res) => {
       return response(
         res,
         200,
-        hr(a)
+        (hr(a)
           ? all(sql + " ORDER BY q.created_at DESC,q.id DESC")
           : all(
               sql +
                 " WHERE q.head_user_id=? ORDER BY q.created_at DESC,q.id DESC",
               a.id,
-            ),
+            )).map(q=>decorateRequest(db,"leave",q)),
       );
     }
     const detailPath = path.match(/^\/api\/review\/(\d+)\/details$/);
@@ -481,7 +507,7 @@ const server = http.createServer(async (req, res) => {
       );
       const balance = hr(a) || q.user_id === a.id ? tx(() => leave.summary(q.user_id)) : null;
       return response(res, 200, {
-        ...q,
+        ...decorateRequest(db,"leave",q),
         actions,
         balance_minutes: balance?.configured ? balance.balance_minutes : null,
         employee_position: user(q.user_id)?.position || "",
@@ -502,6 +528,7 @@ const server = http.createServer(async (req, res) => {
               ? "hr"
               : null;
         if (!stage) fail(409, "درخواست قبلا بررسی شده");
+        checkRevision(db,"leave",id,b.expected_revision);
         if (stage === "head" && (q.head_user_id !== a.id || q.user_id === a.id))
           fail(403, "فقط مدیر تعیین شده");
         if (stage === "hr" && (!hr(a)||(q.user_id===a.id&&a.kind!=="hr_manager"))) fail(403, "فقط منابع انسانی");

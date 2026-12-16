@@ -570,7 +570,7 @@ export default function Admin({ employee, onLogout }) {
             onClose={() => setDetails(null)}
             onDecision={(decision, note, options={}) =>
               act(async () => {
-                await api("/review/" + details.id, "POST", { decision, note, ...options });
+                await api("/review/" + details.id, "POST", { decision, note, ...options, expected_revision:details.revision??0 });
                 setDetails(null);
               }, decision === "approve" ? "درخواست با موفقیت تأیید شد" : "رد درخواست با موفقیت ثبت شد")
             }

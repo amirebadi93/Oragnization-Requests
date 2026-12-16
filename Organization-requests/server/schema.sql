@@ -52,3 +52,5 @@ CREATE TABLE IF NOT EXISTS leave_policy(id INTEGER PRIMARY KEY CHECK(id=1),effec
 
 -- Login suspension is distinct from employee deactivation and employment history.
 CREATE TABLE IF NOT EXISTS account_login_blocks(user_id INTEGER PRIMARY KEY REFERENCES users(id),actor_id INTEGER NOT NULL REFERENCES users(id),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+
+CREATE TABLE IF NOT EXISTS request_changes(id INTEGER PRIMARY KEY,category TEXT NOT NULL CHECK(category IN ('leave','attendance')),request_id INTEGER NOT NULL,revision INTEGER NOT NULL,action TEXT NOT NULL CHECK(action IN ('edited','withdrawn','revoked')),actor_id INTEGER REFERENCES users(id),note TEXT NOT NULL,before_json TEXT NOT NULL,after_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(category,request_id,revision));

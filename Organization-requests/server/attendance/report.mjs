@@ -1,3 +1,4 @@
+import { decorateRequest } from "../request-lifecycle.mjs";
 import { calculateDay, monthKey, MONTHLY_GRACE, summarizeDays } from "./calculate.mjs";
 import { today } from "../leave.mjs";
 import { jalaliToISO } from "../../src/jalali.js";
@@ -23,9 +24,9 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
   const employment= db.prepare("SELECT start_date,end_date FROM employment_periods WHERE user_id=?").get(userId);
   const coverageDays=new Map(all("SELECT date,verified,snapshot_complete,stale_count FROM attendance_coverage WHERE date BETWEEN ? AND ?",start,end).map(x=>[x.date,x.verified===1&&x.snapshot_complete===1&&x.stale_count===0]));
   const events=all("SELECT occurred_at,direction,source,raw_status FROM attendance_events WHERE user_id=? AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at",userId,start+" 00:00:00",nextDay(end)+" 00:00:00").map(normalizedEvent);
-  const leaves=all("SELECT q.id,q.type,q.date,q.enddate,q.starttime,q.endtime,q.leavetype,q.status,l.paid_minutes,l.sick_minutes,l.unpaid_minutes,l.extra_minutes FROM requests q LEFT JOIN leave_allocations l ON l.request_id=q.id WHERE q.user_id=? AND q.date<=? AND q.enddate>=? ORDER BY q.date,q.id",userId,end,start);
-  const missions=all("SELECT id,date,starttime,endtime,approved_starttime,approved_endtime,location,status FROM attendance_requests WHERE user_id=? AND kind='mission' AND date BETWEEN ? AND ? ORDER BY date,id",userId,start,end);
-  const corrections=all("SELECT id,date,punch_type,status FROM attendance_requests WHERE user_id=? AND kind='forgotten' AND date BETWEEN ? AND ?",userId,start,end);
+  const leaves=all("SELECT q.id,q.type,q.date,q.enddate,q.starttime,q.endtime,q.leavetype,q.status,l.paid_minutes,l.sick_minutes,l.unpaid_minutes,l.extra_minutes FROM requests q LEFT JOIN leave_allocations l ON l.request_id=q.id WHERE q.user_id=? AND q.date<=? AND q.enddate>=? ORDER BY q.date,q.id",userId,end,start).map(q=>decorateRequest(db,"leave",q));
+  const missions=all("SELECT id,date,starttime,endtime,approved_starttime,approved_endtime,location,status FROM attendance_requests WHERE user_id=? AND kind='mission' AND date BETWEEN ? AND ? ORDER BY date,id",userId,start,end).map(q=>decorateRequest(db,"attendance",q));
+  const corrections=all("SELECT id,date,punch_type,status FROM attendance_requests WHERE user_id=? AND kind='forgotten' AND date BETWEEN ? AND ?",userId,start,end).map(q=>decorateRequest(db,"attendance",q));
   const holidays=all("SELECT date,name FROM holidays WHERE date BETWEEN ? AND ?",start,end);
   const holidayDates=holidays.map(h=>h.date);
   const rows=[];

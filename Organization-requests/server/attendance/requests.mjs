@@ -1,3 +1,4 @@
+import { decorateRequest, ownerRequest, recordChange, checkRevision } from "../request-lifecycle.mjs";
 import { submissionRoute, automaticHead } from "../approval.mjs";
 import { today } from "../leave.mjs";
 const fail = (status, message) => {
@@ -58,7 +59,7 @@ export function attendanceRequests(db) {
       userId,d,excludeId,end,start
     );
   }
-  function submit(a, b) {
+  function fields(b){
     const d = date(b.date),
       reason = text(b.reason, 1000),
       kind = b.kind;
@@ -80,17 +81,36 @@ export function attendanceRequests(db) {
       location = text(b.location, 500);
     }
     if (start && end && start >= end) fail(400, "ساعت پایان نامعتبر");
-    return tx(() => {
-      const route = submissionRoute(db,a);
+    return {d,reason,kind,start,end,location,type};
+  }
+  function checkConflict(a,{d,kind,start,end,type},excludeId=0){
       if (kind === "mission") {
-        if (missionConflict(a.id,d,start,end))
+        if (missionConflict(a.id,d,start,end,excludeId))
           fail(409,"بازه زمانی مأموریت با درخواست در انتظار بررسی یا تأییدشده تداخل دارد");
       } else if (
         one(
-          "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind='forgotten' AND status IN ('pending_head','pending_hr') AND (punch_type=? OR punch_type='both' OR ?='both')",
-          a.id,d,type,type,
+          "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind='forgotten' AND status IN ('pending_head','pending_hr') AND id<>? AND (punch_type=? OR punch_type='both' OR ?='both')",
+          a.id,d,excludeId,type,type,
         )
       ) fail(409,"برای این تاریخ و نوع تردد، درخواست دیگری در انتظار بررسی است");
+
+  }
+  function edit(a,id,b){
+    return tx(()=>{
+      const q=ownerRequest(db,"attendance",a,id,b.expected_revision,true);
+      const f=fields(b);
+      checkConflict(a,f,id);
+      run("UPDATE attendance_requests SET kind=?,date=?,punch_type=?,starttime=?,endtime=?,location=?,reason=? WHERE id=?",f.kind,f.d,f.type,f.start,f.end,f.location,f.reason,id);
+      const updated=get(id);
+      recordChange(db,"attendance",q,"edited",a.id,"ویرایش درخواست پیش از تأیید",updated);
+      return decorateRequest(db,"attendance",updated);
+    });
+  }
+  function submit(a, b) {
+    const {d,reason,kind,start,end,location,type}=fields(b);
+    return tx(() => {
+      const route = submissionRoute(db,a);
+      checkConflict(a,{d,kind,start,end,type});
       const id = run(
         "INSERT INTO attendance_requests(user_id,department_id,head_user_id,employee_name,employee_position,kind,date,punch_type,starttime,endtime,location,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         a.id,
@@ -115,7 +135,7 @@ export function attendanceRequests(db) {
     const q = get(id);
     if (!visible(a, q)) fail(404, "درخواست یافت نشد");
     return {
-      ...q,
+      ...decorateRequest(db,"attendance",q),
       punches: punches(q),
       actions: all(
         "SELECT x.*,u.first_name||' '||u.last_name AS name,r.name AS position FROM attendance_request_actions x JOIN users u ON u.id=x.actor_id JOIN roles r ON r.id=u.role_id WHERE request_id=? ORDER BY x.id",
@@ -140,6 +160,7 @@ export function attendanceRequests(db) {
             ? "hr"
             : null;
       if (!stage) fail(409, "درخواست قبلا بررسی شده");
+      checkRevision(db,"attendance",id,b.expected_revision);
       if (stage === "head" && (q.head_user_id !== a.id || q.user_id === a.id))
         fail(403, "فقط مدیر تعیین شده");
       if (stage === "hr" && (!hr(a)||(q.user_id===a.id&&a.kind!=="hr_manager"))) fail(403, "فقط منابع انسانی");
@@ -226,12 +247,12 @@ export function attendanceRequests(db) {
       return all(
         "SELECT * FROM attendance_requests WHERE user_id=? ORDER BY id DESC",
         a.id,
-      );
-    if (hr(a)) return all("SELECT * FROM attendance_requests ORDER BY id DESC");
+      ).map(q=>decorateRequest(db,"attendance",q));
+    if (hr(a)) return all("SELECT * FROM attendance_requests ORDER BY id DESC").map(q=>decorateRequest(db,"attendance",q));
     return all(
       "SELECT * FROM attendance_requests WHERE head_user_id=? ORDER BY id DESC",
       a.id,
-    );
+    ).map(q=>decorateRequest(db,"attendance",q));
   }
-  return { submit, detail, decide, list };
+  return { submit, edit, detail, decide, list };
 }

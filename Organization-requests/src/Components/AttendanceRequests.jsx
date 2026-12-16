@@ -110,6 +110,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
       const q = await api("/attendance/requests/" + detail.id, "POST", {
         decision,
         note,
+        expected_revision:detail.revision??0,
         ...(decision === "approve" &&
         detail.kind === "mission" &&
         detail.status === "pending_hr"
@@ -321,6 +322,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
               ×
             </button>
           </header>
+          {detail.change_note&&<p>{detail.change_note}</p>}
           <div className={S.reviewGrid}>
             {[
               ["نام و نام خانوادگی", detail.employee_name],

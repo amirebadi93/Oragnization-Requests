@@ -63,7 +63,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
           />
           <Route
             path="my-requests"
-            element={<MyRequests requests={requests} />}
+            element={<MyRequests requests={requests} onChanged={saved=>setRequests(previous=>previous.map(r=>r.id===saved.id&&Boolean(r.kind)===Boolean(saved.kind)?saved:r))} />}
           />
           <Route path="attendance-requests" element={<LegacyAttendanceRoute />} />
           <Route path="leave-balance" element={<LeaveBalance />} />

@@ -17,6 +17,8 @@ export const statuses = {
   pending_hr: "در انتظار تایید منابع انسانی",
   approved: "تایید شده",
   rejected: "رد شده",
+  withdrawn: "لغو شده توسط پرسنل",
+  revoked: "لغو خودکار به دلیل حضور",
 };
 export const displayRequest = (r) => ({
   ...r,

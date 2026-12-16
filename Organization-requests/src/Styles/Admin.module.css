@@ -209,3 +209,5 @@
 .detailDialog .metric p{margin:0;line-height:1.75;}
 .detailDialog .metric strong{line-height:1.8;}
 .detailDialog .decision{margin-top:24px;}
+
+.lifecycleNotice{color:#f2bd84;background:#a76c221c;border:1px solid #967044;border-radius:8px;padding:12px;line-height:1.8;margin:0 0 16px;}
