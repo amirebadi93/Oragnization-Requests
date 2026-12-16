@@ -674,8 +674,9 @@
 /* Reserve identical action slots even when printing is unavailable. */
 .personalRequestsTable th:last-child,
 .personalRequestsTable td:last-child {
-  width: 220px;
-  min-width: 220px;
+  width: 204px;
+  min-width: 204px;
+  padding-inline: 24px 48px;
   text-align: center;
 }
 .requestRowActions {
@@ -709,7 +710,7 @@
 }
 @media (max-width: 600px) {
   .personalRequestsTable th:last-child,
-  .personalRequestsTable td:last-child {width: 192px;min-width:192px;}
+  .personalRequestsTable td:last-child {width: 174px;min-width:174px;padding-inline:16px 24px;}
   .requestRowActions {grid-template-columns:112px 56px;gap:6px;}
 }
 
