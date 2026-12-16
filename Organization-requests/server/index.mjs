@@ -467,7 +467,7 @@ const server = http.createServer(async (req, res) => {
         "SELECT q.*,d.name AS department,c.minutes AS leave_minutes,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q JOIN departments d ON d.id=q.department_id LEFT JOIN request_leave_cost c ON c.request_id=q.id WHERE q.id=?",
         int(detailPath[1]),
       );
-      if (!q || (!hr(a) && !(a.kind === "head" && q.head_user_id === a.id)))
+      if (!q || (q.user_id !== a.id && !hr(a) && !(a.kind === "head" && q.head_user_id === a.id)))
         fail(404, "درخواست یافت نشد");
       if (q.leave_minutes == null) {
         try {
@@ -478,7 +478,7 @@ const server = http.createServer(async (req, res) => {
         "SELECT ra.stage,ra.decision,ra.note,ra.created_at,u.first_name||' '||u.last_name AS name,r.name AS position FROM request_actions ra JOIN users u ON u.id=ra.actor_id JOIN roles r ON r.id=u.role_id WHERE ra.request_id=? ORDER BY ra.id",
         q.id,
       );
-      const balance = hr(a) ? tx(() => leave.summary(q.user_id)) : null;
+      const balance = hr(a) || q.user_id === a.id ? tx(() => leave.summary(q.user_id)) : null;
       return response(res, 200, {
         ...q,
         actions,
