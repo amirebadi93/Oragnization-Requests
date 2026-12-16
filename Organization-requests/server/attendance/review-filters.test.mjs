@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {filterReviewRequests,requestFilterOptions} from "../../src/reviewFilters.js";
+import {filterReviewRequests,requestFilterOptions,reviewType,reviewKey,reviewPath,reviewPrintable} from "../../src/reviewFilters.js";
 test("review filters combine department, employee and status, sorting by requested date rather than submission timestamp",()=>{
  const rows=[
   {id:1,department_id:1,department:"IT",user_id:10,employee_name:"Same",date:"2026-12-15",starttime:"10:00",created_at:"2026-12-01",status:"pending_head"},
@@ -15,4 +15,25 @@ test("review filters combine department, employee and status, sorting by request
  assert.deepEqual(requestFilterOptions(rows,"1").employees.map(x=>x.value).sort(),["10","12"]);
  assert.equal(requestFilterOptions(rows).employees.length,3);
  assert.deepEqual(rows.map(r=>r.id),[1,2,3,4]);
+});
+
+test("mixed request list retains separate IDs, shared filters and correct endpoints",()=>{
+ const rows=[
+  {id:1,type:"hourly",date:"2026-12-15",starttime:"10:00",status:"approved",user_id:10,department_id:1},
+  {id:1,kind:"forgotten",date:"2026-12-15",starttime:"10:00",status:"rejected",user_id:10,department_id:1},
+  {id:2,kind:"mission",date:"2026-12-16",starttime:"14:00",status:"pending_hr",user_id:11,department_id:2},
+  {id:2,type:"daily",date:"2026-12-14",status:"approved",user_id:11,department_id:2}
+ ];
+ assert.equal(new Set(rows.map(reviewKey)).size,4);
+ assert.deepEqual(filterReviewRequests(rows).map(reviewType),["mission","hourly","forgotten","daily"]);
+ assert.deepEqual(filterReviewRequests(rows,{type:"forgotten",department:"1",person:"10",status:"rejected"}),[rows[1]]);
+ assert.deepEqual(filterReviewRequests(rows,{type:"mission",department:"1"}),[]);
+ assert.equal(reviewPath(rows[0],true),"/review/1/details");
+ assert.equal(reviewPath(rows[0]),"/review/1");
+ assert.equal(reviewPath(rows[1],true),"/attendance/requests/1");
+ assert.equal(reviewPath(rows[1]),"/attendance/requests/1");
+ assert.equal(reviewPrintable(rows[0],false),false);
+ assert.equal(reviewPrintable(rows[0],true),true);
+ assert.equal(reviewPrintable(rows[1],false),true);
+ assert.equal(reviewPrintable(rows[2],true),false);
 });

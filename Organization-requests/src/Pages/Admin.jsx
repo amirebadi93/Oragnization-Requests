@@ -1,8 +1,9 @@
 import SuccessToast from "../Components/SuccessToast";
 import ReviewerFilters from "../Components/ReviewerFilters";
-import {filterReviewRequests} from "../reviewFilters";
+import {filterReviewRequests,reviewType,reviewKey,reviewPath,reviewPrintable,reviewTypes} from "../reviewFilters";
 import LeavePrint from "../Components/LeavePrint";
-import AttendanceRequests from "../Components/AttendanceRequests";
+import AttendanceReviewDetails from "../Components/AttendanceReviewDetails";
+import AttendancePrint from "../Components/AttendancePrint";
 import AdminSidebar from "../Components/AdminSidebar";
 import RequestDetails from "../Components/RequestDetails";
 import HRReports from "../Components/HRReports";
@@ -55,6 +56,7 @@ export default function Admin({ employee, onLogout }) {
     [form, setForm] = useState(empty),
     [editing, setEditing] = useState(null),
     [filter, setFilter] = useState("all"),
+    [requestType,setRequestType]=useState("all"),
     [order, setOrder] = useState("desc"),
     [department,setDepartment]=useState("all"),
     [person,setPerson]=useState("all"),
@@ -65,13 +67,14 @@ export default function Admin({ employee, onLogout }) {
   const loadVersion = useRef(0);
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
-    const [r, u, m] = await Promise.all([
+    const [r, attendance, u, m] = await Promise.all([
       api("/review"),
+      api("/attendance/review"),
       hr ? api("/admin/users") : Promise.resolve([]),
       hr ? api("/admin/meta") : Promise.resolve({ departments: [], roles: [] }),
     ]);
     if (version !== loadVersion.current) return;
-    setRequests(r);
+    setRequests([...r,...attendance]);
     setUsers(u);
     setMeta(m);
   }, [hr]);
@@ -121,7 +124,21 @@ export default function Admin({ employee, onLogout }) {
   function field(k, v) {
     setForm((x) => ({ ...x, [k]: v }));
   }
-  const rows=filterReviewRequests(requests,{status:filter,department,person,order});
+  const rows=filterReviewRequests(requests,{status:filter,department,person,order,type:requestType});
+  function openRequest(r,printing=false){
+    view(async()=>{
+      const q=await api(reviewPath(r,true));
+      if(printing){if(!reviewPrintable(q,hr))throw new Error("این درخواست قابل چاپ نیست");setPrint(q);}
+      else setDetails(q);
+    });
+  }
+  function decideRequest(decision,note,options={}){
+    act(async()=>{
+      const result=await api(reviewPath(details), "POST", {decision,note,...options,expected_revision:details.revision??0});
+      setDetails(null);
+      if(result.status==="revoked")return "درخواست به دلیل حضور کامل به‌صورت خودکار لغو شد";
+    },decision==="approve"?"درخواست با موفقیت تأیید شد":"رد درخواست با موفقیت ثبت شد");
+  }
   return (
     <div dir="rtl" className={S.workspace}>
       <AdminSidebar
@@ -174,9 +191,12 @@ export default function Admin({ employee, onLogout }) {
                   </option>
                 ))}
               </select>
+              <select aria-label="نوع درخواست" value={requestType} onChange={e=>setRequestType(e.target.value)}>
+                <option value="all">همه انواع درخواست</option>
+                {Object.entries(reviewTypes).map(([k,label])=><option key={k} value={k}>{label}</option>)}
+              </select>
               <ReviewerFilters rows={requests} department={department} person={person} order={order} onDepartmentChange={setDepartment} onPersonChange={setPerson} onOrderChange={setOrder}/>
               <Link to="/Home/leave-request">ثبت درخواست شخصی</Link>
-              <button type="button" onClick={()=>setTab("attendance")}>درخواست‌های فراموشی تردد و مأموریت</button>
             </div>
             <div className={S.table}>
               <table>
@@ -186,8 +206,8 @@ export default function Admin({ employee, onLogout }) {
                       "نام",
                       "واحد",
                       "نوع درخواست",
-                      "مدت",
-                      "تاریخ مرخصی",
+                      "مدت / ساعت",
+                      "تاریخ درخواست",
                       "وضعیت",
                       "عملیات",
                     ].map((x) => (
@@ -198,60 +218,24 @@ export default function Admin({ employee, onLogout }) {
                 <tbody>
                   {!rows.length&&<tr><td colSpan={7}>درخواستی مطابق فیلترها یافت نشد.</td></tr>}
                   {rows.map((r) => (
-                    <tr key={r.id}>
+                    <tr key={reviewKey(r)}>
                       <td>{r.employee_name}</td>
                       <td>{r.department}</td>
                       <td>
-                        {r.type === "hourly" ? "ساعتی" : "روزانه"}
-                        <small className={S.secondary}>{r.leavetype}</small>
+                        {reviewTypes[reviewType(r)]}
+                        <small className={S.secondary}>{r.kind==="forgotten"?({entry:"ورود",exit:"خروج",both:"ورود و خروج"}[r.punch_type]||"—"):!r.kind?r.leavetype:null}</small>
                       </td>
                       <td>
-                        {r.type === "daily" && <div>{r.days} روز کاری</div>}
-                        {r.leave_minutes != null
-                          ? r.leave_minutes / 60 + " ساعت"
-                          : r.type === "hourly"
-                            ? r.starttime + " تا " + r.endtime
-                            : "—"}
+                        {!r.kind&&r.type==="daily"&&<div>{r.days} روز کاری</div>}
+                        {r.starttime||r.endtime?<bdi>{r.starttime||"—"} / {r.endtime||"—"}</bdi>:null}
+                        {!r.kind&&r.leave_minutes!=null&&<div>{r.leave_minutes/60} ساعت</div>}
+                        {r.kind==="mission"&&r.approved_endtime&&r.approved_endtime!==r.endtime&&<small className={S.secondary}>پایان تأییدشده: {r.approved_endtime}</small>}
                       </td>
+                      <td>{formatJalali(r.date)}{r.enddate&&r.enddate!==r.date?" تا "+formatJalali(r.enddate):""}</td>
+                      <td>{statuses[r.status]||r.status}</td>
                       <td>
-                        {formatJalali(r.date)}
-                        {r.enddate !== r.date
-                          ? " تا " + formatJalali(r.enddate)
-                          : ""}
-                      </td>
-                      <td>
-                        {statuses[r.status]}
-                        {r.leave_minutes != null && (
-                          <div>{r.leave_minutes / 60} ساعت</div>
-                        )}
-                      </td>
-                      <td>
-                        <button
-                          disabled={busy}
-                          onClick={() =>
-                            view(async () =>
-                              setDetails(
-                                await api("/review/" + r.id + "/details"),
-                              ),
-                            )
-                          }
-                        >
-                          مشاهده جزئیات
-                        </button>
-                        {r.status === "approved" && hr && (
-                          <button
-                            disabled={busy}
-                            onClick={() =>
-                              view(async () =>
-                                setPrint(
-                                  await api("/review/" + r.id + "/details"),
-                                ),
-                              )
-                            }
-                          >
-                            چاپ
-                          </button>
-                        )}
+                        <button type="button" disabled={busy} onClick={()=>openRequest(r)}>مشاهده جزئیات</button>
+                        {reviewPrintable(r,hr)&&<button type="button" disabled={busy} onClick={()=>openRequest(r,true)}>چاپ</button>}
                       </td>
                     </tr>
                   ))}
@@ -260,7 +244,6 @@ export default function Admin({ employee, onLogout }) {
             </div>
           </section>
         )}
-        {tab === "attendance" && <AttendanceRequests key={employee.id} employee={employee} review />}
         {tab === "reports" && hr && <HRReports users={users} departments={meta.departments}/>}
         {tab === "attendance-settings" && manager && <AttendanceSettings users={users.filter(u=>u.id!==employee.id&&allowed(u.kind))}/>}
         {tab === "leave" && hr && (
@@ -556,24 +539,11 @@ export default function Admin({ employee, onLogout }) {
             </div>
           </section>
         )}
-        {details && (
-          <RequestDetails
-            key={details.id}
-            request={details}
-            employee={employee}
-            hr={hr}
-            busy={busy}
-            onClose={() => setDetails(null)}
-            onDecision={(decision, note, options={}) =>
-              act(async () => {
-                const result=await api("/review/" + details.id, "POST", { decision, note, ...options, expected_revision:details.revision??0 });
-                setDetails(null);
-                if(result.status==="revoked")return "درخواست به دلیل حضور کامل به‌صورت خودکار لغو شد";
-              }, decision === "approve" ? "درخواست با موفقیت تأیید شد" : "رد درخواست با موفقیت ثبت شد")
-            }
-          />
+        {details&&(details.kind?
+          <AttendanceReviewDetails key={reviewKey(details)} request={details} employee={employee} hr={hr} busy={busy} error={err} onClose={()=>{setDetails(null);setErr("");}} onDecision={decideRequest}/>:
+          <RequestDetails key={reviewKey(details)} request={details} employee={employee} hr={hr} busy={busy} error={err} onClose={()=>{setDetails(null);setErr("");}} onDecision={decideRequest}/>
         )}
-        {print && <LeavePrint request={print} onClose={() => setPrint(null)} />}
+        {print&&(print.kind?<AttendancePrint request={print} onClose={()=>setPrint(null)}/>:<LeavePrint request={print} onClose={()=>setPrint(null)}/>)}
       </main>
     </div>
   );
