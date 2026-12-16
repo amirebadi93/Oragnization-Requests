@@ -116,3 +116,57 @@
     print-color-adjust: exact;
   }
 }
+
+/* A5 landscape leave forms: retain original coordinate space inside a crop. */
+.leaveSheet {
+  position: relative;
+  width: min(100%, 794px);
+  aspect-ratio: 210 / 148;
+  overflow: hidden;
+  margin: 0 auto;
+  background: white;
+  box-shadow: 0 12px 50px #0006;
+}
+.leaveSheet .paper {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  box-shadow: none;
+}
+@page leaveA5 { size: A5 landscape; margin: 0; }
+@media print {
+  html:has(body > .leaveOverlay), body:has(> .leaveOverlay) {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  body > .leaveOverlay {
+    page: leaveA5;
+    position: static;
+    inset: auto;
+    display: block;
+    width: 210mm;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+    margin: 0;
+  }
+  body > .leaveOverlay, body > .leaveOverlay * { visibility: visible !important; }
+  .leaveOverlay .leaveSheet {
+    width: 210mm;
+    height: 147.8mm;
+    margin: 0;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .leaveOverlay .leaveSheet .paper {
+    position: absolute;
+    width: 100%;
+    height: auto;
+    margin: 0;
+  }
+}

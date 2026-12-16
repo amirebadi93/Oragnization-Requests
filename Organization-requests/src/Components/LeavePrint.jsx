@@ -15,6 +15,8 @@ export default function LeavePrint({request:r,onClose}){
   return <span key={key} className={P.field} style={{left:x/w*100+'%',top:y/h*100+'%',width:width/w*100+'%',fontSize:size/w*100+'cqw',background:clear?'white':'transparent'}}>{value}</span>
  }
  function check(key,x,y){return <span key={key} className={P.check} style={{left:x/w*100+'%',top:y/h*100+'%',width:8/w*100+'%',height:10/h*100+'%'}}>✓</span>}
+ // Keep the original A4 coordinates; crop only the unused white page area.
+ const cropTop=daily?45:17;
  const shift=daily?28.4:0;
  const fields=[
  text('name',r.employee_name,daily?409.5:404.7,118.3+shift,daily?97:101,true),
@@ -29,7 +31,7 @@ export default function LeavePrint({request:r,onClose}){
  text('approverposition',persianRole(approver?.position),75,320.6+(daily?28.8:0),126),
  check('approved',daily?357.8:357.4,daily?306.1:277.3)
  ];
- if(r.paid_minutes!=null){fields.push(text('allocation','تفکیک کل درخواست (دقیقه): استحقاقی '+fa(r.paid_minutes)+'، استعلاجی '+fa(r.sick_minutes)+'، بدون حقوق '+fa(r.unpaid_minutes)+'، افزایش سهمیه '+fa(r.extra_minutes),50,760,495,true));}
+ if(r.paid_minutes!=null){fields.push(text('allocation','تفکیک کل درخواست (دقیقه): استحقاقی '+fa(r.paid_minutes)+'، استعلاجی '+fa(r.sick_minutes)+'، بدون حقوق '+fa(r.unpaid_minutes)+'، افزایش سهمیه '+fa(r.extra_minutes),50,daily?410:381,495,true));}
  if(daily&&!(r.paid_minutes!=null&&((r.sick_minutes>0&&r.leavetype!=='استعلاجی')||(r.unpaid_minutes>0&&r.leavetype!=='بدون حقوق')))){const x={'استعلاجی':444.3,'استحقاقی':357.4,'بدون حقوق':261.8}[r.leavetype];if(x!=null)fields.push(check('category',x,213.9))}
- return createPortal(<div className={P.overlay} role="dialog" aria-modal="true" aria-label="پیش نمایش چاپ"><div className={P.toolbar}><strong>پیش نمایش فرم مرخصی</strong><button disabled={!loaded||error} onClick={()=>window.print()}>چاپ فرم</button><button onClick={onClose}>بستن</button></div>{error&&<p className={P.error}>فایل قالب چاپ یافت نشد. پوشه public/forms را اضافه کنید.</p>}<article className={P.paper} style={{aspectRatio:w+'/'+h}}><img src={src} alt="فرم اصلی نادیا پرواز" onLoad={()=>setLoaded(true)} onError={()=>setError(true)}/>{fields}</article></div>,document.body)
+ return createPortal(<div className={P.overlay+" "+P.leaveOverlay} role="dialog" aria-modal="true" aria-label="پیش نمایش چاپ"><div className={P.toolbar}><strong>پیش نمایش فرم مرخصی — A5 افقی</strong><button disabled={!loaded||error} onClick={()=>window.print()}>چاپ فرم</button><button onClick={onClose}>بستن</button></div>{error&&<p className={P.error}>فایل قالب چاپ یافت نشد. پوشه public/forms را اضافه کنید.</p>}<div className={P.leaveSheet}><article className={P.paper} style={{aspectRatio:w+'/'+h,top:-(cropTop/w*210/148)*100+"%"}}><img src={src} alt="فرم اصلی نادیا پرواز" onLoad={()=>setLoaded(true)} onError={()=>setError(true)}/>{fields}</article></div></div>,document.body)
 }
