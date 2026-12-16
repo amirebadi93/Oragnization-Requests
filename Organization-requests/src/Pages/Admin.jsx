@@ -89,9 +89,9 @@ export default function Admin({ employee, onLogout }) {
     setErr("");
     setMsg("");
     try {
-      await fn();
+      const result=await fn();
       await load();
-      setMsg(successMessage);
+      setMsg(typeof result==="string"?result:successMessage);
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -570,8 +570,9 @@ export default function Admin({ employee, onLogout }) {
             onClose={() => setDetails(null)}
             onDecision={(decision, note, options={}) =>
               act(async () => {
-                await api("/review/" + details.id, "POST", { decision, note, ...options, expected_revision:details.revision??0 });
+                const result=await api("/review/" + details.id, "POST", { decision, note, ...options, expected_revision:details.revision??0 });
                 setDetails(null);
+                if(result.status==="revoked")return "درخواست به دلیل حضور کامل به‌صورت خودکار لغو شد";
               }, decision === "approve" ? "درخواست با موفقیت تأیید شد" : "رد درخواست با موفقیت ثبت شد")
             }
           />

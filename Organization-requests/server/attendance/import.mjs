@@ -1,3 +1,4 @@
+import { reconcileApprovedLeaves } from "./reconcile-leave.mjs";
 import { recordSnapshot, invalidateChangedCoverage } from "./coverage.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, existsSync } from "node:fs";
@@ -95,6 +96,8 @@ export function importRows(db, rows, snapshot = null) {
     }
     invalidateChangedCoverage(db,changedDates);
     recordSnapshot(db,snapshot,rows);
+    const revoked=reconcileApprovedLeaves(db);
+    if(revoked)result.revokedLeaves=revoked;
     db.prepare(
       "INSERT INTO audit_log(actor_id,action,target) VALUES (NULL,'attendance.import',?)",
     ).run(JSON.stringify(result));

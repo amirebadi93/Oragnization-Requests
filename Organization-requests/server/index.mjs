@@ -1,3 +1,4 @@
+import { reconcileApprovedLeaves } from "./attendance/reconcile-leave.mjs";
 import { decorateRequest, ownerRequest, withdrawRequest, recordChange, checkRevision } from "./request-lifecycle.mjs";
 import { submissionRoute, autoApproveLeave, finalizeLeave } from "./approval.mjs";
 import { employment, verifyCoverage } from "./attendance/coverage.mjs";
@@ -109,6 +110,7 @@ tx(()=>{
   const actor=one("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kind='admin' AND u.active=1 ORDER BY u.id LIMIT 1");
   if(!actor)throw new Error("Active system administrator required for leave initialization");
   leave.initializeMissing(actor.id);
+  reconcileApprovedLeaves(db);
 });
 const production = process.env.NODE_ENV === "production";
 if (production && !process.env.HR_ORIGIN)
@@ -386,7 +388,7 @@ const server = http.createServer(async (req, res) => {
     }
     if(path==="/api/admin/attendance/coverage"&&method==="POST"){
       if(!manager(a))fail(403,"دسترسی غیرمجاز");
-      tx(()=>{verifyCoverage(db,b,a.id);audit(a,"attendance.coverage",JSON.stringify(b));});
+      tx(()=>{verifyCoverage(db,b,a.id);audit(a,"attendance.coverage",JSON.stringify(b));reconcileApprovedLeaves(db);});
       return response(res,200,{ok:true});
     }
     if (path === "/api/attendance/month" && method === "GET") {
@@ -448,12 +450,13 @@ const server = http.createServer(async (req, res) => {
           c.workdays,
         );
         autoApproveLeave(db,Number(id),a,route,leave,b);
+        if(route.autoHR)reconcileApprovedLeaves(db);
         return id;
       });
       return response(
         res,
         201,
-        one("SELECT q.*,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q WHERE id=?", Number(id)),
+        decorateRequest(db,"leave",one("SELECT q.*,(SELECT paid_minutes FROM leave_allocations WHERE request_id=q.id) AS paid_minutes,(SELECT sick_minutes FROM leave_allocations WHERE request_id=q.id) AS sick_minutes,(SELECT unpaid_minutes FROM leave_allocations WHERE request_id=q.id) AS unpaid_minutes,(SELECT extra_minutes FROM leave_allocations WHERE request_id=q.id) AS extra_minutes FROM requests q WHERE id=?", Number(id))),
       );
     }
     const leaveEdit=path.match(/^\/api\/requests\/(\d+)$/);
@@ -551,7 +554,8 @@ const server = http.createServer(async (req, res) => {
           typeof b.note === "string" ? b.note.slice(0, 1000) : "",
         );
         if(combined)run("INSERT INTO request_actions(request_id,actor_id,stage,decision,self_approval,note) VALUES(?,?,'hr','approve',0,?)",id,a.id,"تأیید نهایی همزمان مدیر منابع انسانی");
-        return one("SELECT * FROM requests WHERE id=?", id);
+        if(next==="approved")reconcileApprovedLeaves(db);
+        return decorateRequest(db,"leave",one("SELECT * FROM requests WHERE id=?", id));
       });
       return response(res, 200, out);
     }

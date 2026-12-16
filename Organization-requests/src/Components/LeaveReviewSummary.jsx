@@ -20,7 +20,7 @@ export default function LeaveReviewSummary({ request: r }) {
   const total = (r.paid_minutes ?? 0) + (r.sick_minutes ?? 0) + (r.unpaid_minutes ?? 0);
   return <div className={S.summary} dir="rtl">
     {r.paid_minutes != null && <section className={S.section} aria-label="تفکیک نهایی مرخصی">
-      <div className={S.heading}><h3>تفکیک نهایی مرخصی</h3><span>مدت تأیید شده: <bdi>{duration(total)}</bdi></span></div>
+      <div className={S.heading}><h3>{r.status==="revoked"?"تفکیک پیش از لغو خودکار":"تفکیک نهایی مرخصی"}</h3><span>{r.status==="revoked"?"مدت قبل از لغو:":"مدت تأیید شده:"} <bdi>{duration(total)}</bdi></span></div>
       <div className={S.allocationGrid}>
         {allocations.map(({label,minutes,kind}) => <div key={kind} className={S.allocation + " " + S[kind] + (minutes === 0 ? " " + S.zero : "")}>
           <span>{label}</span><strong dir="ltr">{duration(minutes)}</strong><small>ساعت : دقیقه</small>
@@ -29,7 +29,8 @@ export default function LeaveReviewSummary({ request: r }) {
       {total > 0 && <div className={S.distribution} aria-hidden="true">
         {allocations.slice(0,3).filter(a => a.minutes > 0).map(a => <span key={a.kind} className={S[a.kind]} style={{flexGrow:a.minutes,flexBasis:0}}/>)}
       </div>}
-      {r.extra_minutes > 0 && <p className={S.explanation}>افزایش سهمیه در مدت استحقاقی لحاظ شده و به مجموع مدت مرخصی اضافه نمی‌شود.</p>}
+      {r.status==="revoked"&&<p className={S.explanation}>این درخواست به دلیل حضور کامل لغو شده است. مبالغ قبلی صرفاً برای حفظ سابقه نمایش داده می‌شوند.</p>}
+      {r.extra_minutes > 0 && r.status!=="revoked" && <p className={S.explanation}>افزایش سهمیه در مدت استحقاقی لحاظ شده و به مجموع مدت مرخصی اضافه نمی‌شود.</p>}
     </section>}
     <section className={S.section} aria-label="سوابق بررسی">
       <div className={S.heading}><h3>سوابق بررسی</h3></div>
