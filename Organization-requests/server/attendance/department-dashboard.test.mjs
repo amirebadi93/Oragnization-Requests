@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {departmentDashboard,departmentClock} from "./department-dashboard.mjs";
+import {availabilityRows,availabilityStatus} from "../../src/Components/availabilityView.js";
 function fixture(){
  const db=new DatabaseSync(":memory:");
  db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
@@ -52,7 +53,7 @@ test("missing records are provisional; approved coverage changes expected arriva
   assert.equal(morning.today.find(r=>r.id===4).state,"on_leave");
   assert.equal(morning.today.find(r=>r.id===11).state,"on_mission");
   assert.equal(morning.today.find(r=>r.id===6).state,"incomplete");
-  assert.equal(morning.counts.likely_present,2);
+  assert.equal(morning.counts.recorded,2);
   assert.equal(get("12:01").today.find(r=>r.id===4).state,"not_arrived");
   assert.equal(get("13:01").today.find(r=>r.id===11).state,"not_arrived");
   const end=get("18:01");
@@ -80,5 +81,22 @@ test("approved afternoon leave is visible before it begins and unknown punch pai
   assert.equal(departmentDashboard(db,1,at("15:00")).today.find(r=>r.id===2).state,"on_leave");
   db.exec("INSERT INTO attendance_events(user_id,punch_id,occurred_at,direction,source,source_event_key) VALUES(5,'5','2020-12-12 15:10:00','exit','HR','5|15:10')");
   assert.equal(departmentDashboard(db,1,at("15:30")).today.find(r=>r.id===5).state,"exited");
+ }finally{db.close()}
+});
+
+test("availability board shows only missing arrivals, scheduled leave and recorded exits",()=>{
+ const db=fixture();
+ try{
+  db.exec("INSERT INTO attendance_events(user_id,punch_id,occurred_at,direction,source,source_event_key) VALUES(5,'5','2020-12-12 11:00:00','exit','HR','5|11:00')");
+  const d=departmentDashboard(db,1,at("11:30"));
+  assert.equal(availabilityStatus(d.today.find(r=>r.id===5)),"exited");
+  assert.equal(availabilityStatus(d.today.find(r=>r.id===8)),null);
+  assert.equal(availabilityStatus(d.today.find(r=>r.id===6)),null);
+  assert.equal(availabilityStatus(d.today.find(r=>r.id===11)),null);
+  assert.equal(availabilityStatus(d.today.find(r=>r.id===4)),"on_leave");
+  assert.equal(availabilityStatus(d.today.find(r=>r.id===2)),"not_arrived");
+  assert.deepEqual(availabilityRows(d.today,"IT","exited").map(r=>r.id),[5]);
+  assert.deepEqual(availabilityRows(d.today,"IT","leave").map(r=>r.id),[3,4]);
+  assert.ok(availabilityRows(d.today).every(r=>availabilityStatus(r)));
  }finally{db.close()}
 });

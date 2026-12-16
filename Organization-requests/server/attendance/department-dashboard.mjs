@@ -55,6 +55,7 @@ export function departmentDashboard(db,actorId,now=new Date()){
   const direction=lastDirections.size===1?[...lastDirections][0]:"unknown";
   let state;
   if(!shift)state="off";
+  else if(direction==="exit"&&!(p.incomplete&&p.punchCount>1))state="exited";
   else if(activeAt(leave))state="on_leave";
   else if(activeAt(mission))state="on_mission";
   else if(!p.punchCount&&punches.length||p.incomplete&&(p.punchCount>1||n>=shift[1]||direction==="exit")&&direction!=="exit")state="incomplete";
@@ -62,7 +63,6 @@ export function departmentDashboard(db,actorId,now=new Date()){
    if(lastDirections.size>1||p.incomplete&&p.punchCount>1)state="incomplete";
    else if(direction==="exit")state="exited";
    else if(n>=shift[1])state=p.incomplete?"incomplete":"recorded";
-   else if(direction==="entry"||p.punchCount===1)state="likely_present";
    else state="recorded";
   }
   else if(!uncovered.length)state="excused";
@@ -70,7 +70,7 @@ export function departmentDashboard(db,actorId,now=new Date()){
   else state="not_arrived";
   todayRows.push({...person,state,lastPunch:last?.occurred_at.slice(11,16)??null,expectedFrom:uncovered.length?clock(uncovered[0][0]):null,leave:times(leave),mission:times(mission)});
  }
- const counts=Object.fromEntries(["off","incomplete","recorded","excused","not_due","not_arrived","likely_present","exited","on_leave","on_mission"].map(k=>[k,todayRows.filter(r=>r.state===k).length]));
+ const counts=Object.fromEntries(["off","incomplete","recorded","excused","not_due","not_arrived","exited","on_leave","on_mission"].map(k=>[k,todayRows.filter(r=>r.state===k).length]));
  const lastRecordImport=events.filter(e=>e.source==="A5").reduce((latest,e)=>!latest||e.imported_at>latest?e.imported_at:latest,null);
  return {date,time,tomorrow,shift:shift?times([shift])[0]:null,tomorrowShift:tomorrowShift?times([tomorrowShift])[0]:null,counts,total:todayRows.length,lastRecordImport,today:todayRows,tomorrowLeave:nextLeaves};
 }
