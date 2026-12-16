@@ -33,7 +33,7 @@ export function reconcileApprovedLeaves(db,asOf=today()){
   const prev=one("SELECT * FROM leave_usage WHERE request_id=?",q.id);
   const oldOverlap=one("SELECT minutes,intervals_json FROM leave_overlap WHERE request_id=?",q.id);
   const priorEvidence=prev?JSON.parse(prev.evidence_json):[];
-  let present=0,complete=q.enddate<asOf,days=0;
+  let present=0,originalPresent=0,complete=q.enddate<asOf,days=0;
   let evidence=[];
   // Compute attendance only for the unique part of each request.
   for(let d=q.date;d<=q.enddate;d=next(d)){
@@ -50,6 +50,7 @@ export function reconcileApprovedLeaves(db,asOf=today()){
    if(p.incomplete||reported.incomplete||(device.length&&!p.punchCount)||p.entry!==reported.entry||p.exit!==reported.exit){complete=false;break;}
    const overlap=p.punchCount>=2&&p.entry&&p.exit?intervalMinutes(intersectIntervals(remaining,[[minute(p.entry),minute(p.exit)]])):0;
    present+=overlap;
+   originalPresent+=p.punchCount>=2&&p.entry&&p.exit?intervalMinutes(intersectIntervals(original,[[minute(p.entry),minute(p.exit)]])):0;
    evidence.push({date:d,start:original[0][0],end:original.at(-1)[1],entry:p.entry,exit:p.exit,present_minutes:overlap,snapshot_hash:snapshot.snapshot_hash,attendance_verified:true});
   }
   if(!complete){
@@ -66,7 +67,7 @@ export function reconcileApprovedLeaves(db,asOf=today()){
    }
    if(!evidence.length)evidence=[{date:q.date,attendance_verified:false,present_minutes:0}];
   }
-  if(!days&&complete||present+duplicate>duration)continue;
+  if((!days&&complete)||present+duplicate>duration)continue;
   const used=duration-present-duplicate;
   const debit=one("SELECT minutes FROM leave_transactions WHERE request_id=? AND user_id=? AND kind='deduction'",q.id,q.user_id);
   const grant=one("SELECT minutes FROM leave_transactions WHERE event_key=? AND user_id=?","grant:request:"+q.id,q.user_id);
@@ -81,7 +82,9 @@ export function reconcileApprovedLeaves(db,asOf=today()){
   const refund=Math.max(0,charged-actual.paid_minutes),reversed=granted-actual.extra_minutes;
   if((refund||reversed)&&!leave.account(q.user_id))continue;
   const sameOverlap=(oldOverlap?.intervals_json??"{}")===JSON.stringify(exclusions);
-  if(prev&&sameOverlap&&prev.present_minutes===present+duplicate&&prev.used_minutes===used&&prev.paid_minutes===actual.paid_minutes&&prev.sick_minutes===actual.sick_minutes&&prev.unpaid_minutes===actual.unpaid_minutes&&prev.extra_minutes===actual.extra_minutes&&prev.refund_minutes===refund&&prev.grant_reversed_minutes===reversed)continue;
+  const shouldRevoke=complete&&originalPresent===duration;
+  const sameEvidence=JSON.stringify(priorEvidence)===JSON.stringify(evidence);
+  if(prev&&sameOverlap&&sameEvidence&&!shouldRevoke&&prev.present_minutes===present+duplicate&&prev.used_minutes===used&&prev.paid_minutes===actual.paid_minutes&&prev.sick_minutes===actual.sick_minutes&&prev.unpaid_minutes===actual.unpaid_minutes&&prev.extra_minutes===actual.extra_minutes&&prev.refund_minutes===refund&&prev.grant_reversed_minutes===reversed)continue;
   const revision=(prev?.revision??0)+1;
   const refundDelta=refund-(prev?.refund_minutes??0);
   const grantDelta=reversed-(prev?.grant_reversed_minutes??0);
@@ -95,7 +98,7 @@ export function reconcileApprovedLeaves(db,asOf=today()){
   // duplicate minutes to expose actual attendance separately.
   db.prepare("INSERT INTO leave_usage(request_id,requested_minutes,present_minutes,used_minutes,paid_minutes,sick_minutes,unpaid_minutes,extra_minutes,refund_minutes,grant_reversed_minutes,revision,evidence_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(request_id) DO UPDATE SET requested_minutes=excluded.requested_minutes,present_minutes=excluded.present_minutes,used_minutes=excluded.used_minutes,paid_minutes=excluded.paid_minutes,sick_minutes=excluded.sick_minutes,unpaid_minutes=excluded.unpaid_minutes,extra_minutes=excluded.extra_minutes,refund_minutes=excluded.refund_minutes,grant_reversed_minutes=excluded.grant_reversed_minutes,revision=excluded.revision,evidence_json=excluded.evidence_json,reconciled_at=CURRENT_TIMESTAMP").run(q.id,duration,present+duplicate,used,actual.paid_minutes,actual.sick_minutes,actual.unpaid_minutes,actual.extra_minutes,refund,reversed,revision,JSON.stringify(evidence));
   db.prepare("INSERT INTO audit_log(actor_id,action,target) VALUES(NULL,'leave.usage.reconcile',?)").run(JSON.stringify({id:q.id,revision,previous:prev??null,requested_minutes:duration,present_minutes:present,overlap_minutes:duplicate,used_minutes:used,...actual,refund_minutes:refund,grant_reversed_minutes:reversed,refund_delta:refundDelta,grant_delta:grantDelta,evidence}));
-  if(used===0&&complete&&duplicate===0){
+  if(used===0&&shouldRevoke){
    db.prepare("UPDATE requests SET status='rejected' WHERE id=?").run(q.id);
    recordChange(db,"leave",q,"revoked",null,"لغو خودکار مرخصی به دلیل حضور کامل تأییدشده",{refund_minutes:refund,grant_reversed_minutes:reversed});
    revoked++;
