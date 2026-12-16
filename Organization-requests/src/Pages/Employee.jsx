@@ -56,7 +56,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
         />
         {err && <p role="alert">{err}</p>}
         <Routes>
-          <Route index element={<Dashboard requests={requests} />} />
+          <Route index element={<Dashboard requests={requests} employee={employee} />} />
           <Route
             path="leave-request"
             element={<RequestPage onAdd={addRequest} onSaved={saved=>setRequests(previous=>[saved,...previous])} employee={employee} />}

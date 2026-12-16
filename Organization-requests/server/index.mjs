@@ -5,6 +5,7 @@ import { submissionRoute, autoApproveLeave, finalizeLeave } from "./approval.mjs
 import { employment, verifyCoverage } from "./attendance/coverage.mjs";
 import { hrReport } from "./attendance/hr-report.mjs";
 import { attendanceMonth } from "./attendance/report.mjs";
+import { departmentDashboard } from "./attendance/department-dashboard.mjs";
 import { attendanceRequests } from "./attendance/requests.mjs";
 import { setLoginBlocked } from "./account-access.mjs";
 import { ledger, cost, today, validateLeaveType } from "./leave.mjs";
@@ -59,7 +60,7 @@ const email = (v) => {
   return v;
 };
 const selectUser =
-  "SELECT u.id,u.punch_id,u.first_name,u.last_name,u.email,u.username,u.department_id,u.role_id,u.active,EXISTS(SELECT 1 FROM account_login_blocks lb WHERE lb.user_id=u.id) AS login_blocked,u.must_change_password,r.name AS role,r.kind,d.name AS department,u.first_name||' '||u.last_name AS name,r.name AS position FROM users u JOIN roles r ON r.id=u.role_id LEFT JOIN departments d ON d.id=u.department_id";
+  "SELECT u.id,u.punch_id,u.first_name,u.last_name,u.email,u.username,u.department_id,u.role_id,u.active,EXISTS(SELECT 1 FROM account_login_blocks lb WHERE lb.user_id=u.id) AS login_blocked,u.must_change_password,EXISTS(SELECT 1 FROM departments md WHERE md.id=u.department_id AND md.head_user_id=u.id AND r.kind IN ('head','hr_manager','hr_client','admin')) AS manages_department,r.name AS role,r.kind,d.name AS department,u.first_name||' '||u.last_name AS name,r.name AS position FROM users u JOIN roles r ON r.id=u.role_id LEFT JOIN departments d ON d.id=u.department_id";
 const user = (id) => one(selectUser + " WHERE u.id=?", id);
 const hr = (u) => ["admin", "hr_manager", "hr_client"].includes(u.kind);
 const manager = (u) => ["admin", "hr_manager"].includes(u.kind);
@@ -390,6 +391,7 @@ const server = http.createServer(async (req, res) => {
       tx(()=>{verifyCoverage(db,b,a.id);audit(a,"attendance.coverage",JSON.stringify(b));reconcileApprovedLeaves(db);});
       return response(res,200,{ok:true});
     }
+    if (path === "/api/attendance/department-dashboard" && method === "GET") return response(res,200,departmentDashboard(db,a.id));
     if (path === "/api/attendance/month" && method === "GET") {
       const month = new URL(req.url,"http://localhost").searchParams.get("month");
       return response(res,200,attendanceMonth(db,a.id,month ?? undefined));

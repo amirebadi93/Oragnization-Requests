@@ -1,0 +1,13 @@
+.section{display:grid;gap:14px;min-width:0}
+.heading,.subheading,.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.heading p,.subheading span,.meta,.empty{color:#a0adbf;font-size:12px;line-height:1.9}
+.heading p{margin-top:5px}.subheading h3{margin:0;font-size:15px}
+.notice{color:#f1ca82;background:#a6782119;border:1px solid #8e733f;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.9}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.metric{display:grid;gap:8px;border:1px solid #ffffff19;border-radius:10px;background:#10182066;padding:13px;min-width:0}
+.metric span{font-size:12px;color:#c1cbd8}.metric strong{font-size:24px;font-variant-numeric:tabular-nums}
+.warning{color:#f1ca82}.normal{color:#80e0d0}
+.table td,.table th{font-size:12px;line-height:1.7}.table td{font-variant-numeric:tabular-nums}
+.empty{padding:10px 0}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:400px){.metric{padding:8px}.metric strong{font-size:20px}}
