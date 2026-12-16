@@ -31,7 +31,7 @@ export default function DepartmentDashboard(){
     ["خروج ثبت شده",data.counts.exited,"warning","exited"],
     ["مرخصی فردا",data.tomorrowLeave.length,"normal",null]
    ].map(([label,n,kind,key])=>key?<button type="button" aria-pressed={filter===key} className={D.metric} key={label} onClick={()=>setFilter(f=>f===key?"all":key)}><span>{label}</span><strong className={D[kind]}>{fa(n)}</strong></button>:<div className={D.metric+" "+D.priority} key={label}><span>{label}</span><strong className={D[kind]}>{fa(n)}</strong></div>)}</div>
-   <label className={D.filter}>واحد سازمانی <select value={department} onChange={e=>setDepartment(e.target.value)}><option value="">همه واحدها</option>{departments.map(d=><option key={d} value={d}>{d}</option>)}</select></label>
+   <label className={D.filter}>واحد سازمانی <select className={S.attendanceSelect} value={department} onChange={e=>setDepartment(e.target.value)}><option value="">همه واحدها</option>{departments.map(d=><option key={d} value={d}>{d}</option>)}</select></label>
    <div className={D.plan}>
     <div className={D.subheading}><h3>مرخصی‌های تأییدشده فردا</h3><span>{formatJalali(data.tomorrow)} — {fa(tomorrow.length)} همکار</span></div>
     <p className={D.empty}>برای هماهنگی کارهای فردا، بازه‌های عدم دسترسی همکاران را بررسی کنید.</p>
@@ -39,7 +39,7 @@ export default function DepartmentDashboard(){
    </div>
    <div className={D.subheading}><h3>وضعیت همکاران امروز</h3><span>{fa(data.total)} همکار — {data.shift?windowText([data.shift]):"تعطیل"}</span></div>
    <div className={D.notice}>عدم ثبت ورود بر اساس ترددهای موجود است و غیبت قطعی محسوب نمی‌شود. خروج فقط در صورت ثبت جهت خروج نمایش داده می‌شود. مرخصی طبق بازه تأییدشده نمایش داده می‌شود.</div>
-   <label className={D.filter}>نمایش <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">همه موارد</option><option value="missing">عدم ثبت ورود</option><option value="leave">مرخصی طبق برنامه</option><option value="exited">خروج ثبت شده</option></select></label>
+   <label className={D.filter}>نمایش <select className={S.attendanceSelect} value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">همه موارد</option><option value="missing">عدم ثبت ورود</option><option value="leave">مرخصی طبق برنامه</option><option value="exited">خروج ثبت شده</option></select></label>
    {today.length?<div className={S.tablewrap}><table className={S.table+" "+D.table}><thead><tr>{["همکار","واحد","وضعیت","آخرین تردد","شروع تعهد حضور","مرخصی تأییدشده","مأموریت تأییدشده"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{today.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.department}</td><td className={statusColor(availabilityStatus(r))}>{labels[availabilityStatus(r)]}</td><td><bdi>{r.lastPunch||"—"}</bdi></td><td><bdi>{r.expectedFrom||"—"}</bdi></td><td>{windowText(r.leave)}</td><td>{windowText(r.mission)}</td></tr>)}</tbody></table></div>:<p className={D.empty}>موردی برای نمایش وجود ندارد.</p>}
   </>}
  </section>;
