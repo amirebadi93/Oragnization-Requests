@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
 import { api } from "../api";
+import LeaveExcess from "../Components/LeaveExcess";
 import { cost } from "../../server/leave.mjs";
 import { formatMinutes } from "../leaveBalance";
 import { jalaliToISO } from "../jalali";
@@ -28,7 +29,7 @@ function LeaveRequest({ onAdd, employee }) {
   async function handleSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
+    const data = Object.fromEntries([...new FormData(form)].filter(([key])=>["date","enddate","starttime","endtime","leavetype","replacement"].includes(key)));
 
     setError("");
     const selectedDate=type==="daily"?dailyDate:hourlyDate;
@@ -55,7 +56,7 @@ function LeaveRequest({ onAdd, employee }) {
         const total=cost({...data,type,date,enddate},holidays).minutes;
         const excess=Math.max(0,total-Math.max(0,current.balance_minutes));
         if(excess&&(!preview||preview.excess!==excess||preview.signature!==JSON.stringify({...data,type,date,enddate})||!mode)){
-          setPreview({excess,signature:JSON.stringify({...data,type,date,enddate})});setMode("");return;
+          setPreview({excess,total,balance:current.balance_minutes,signature:JSON.stringify({...data,type,date,enddate})});setMode("");return;
         }
         if(excess)options={excess_mode:mode,expected_excess:excess};
       }
@@ -191,7 +192,7 @@ function LeaveRequest({ onAdd, employee }) {
           </label>
 
           {employee.kind==="hr_manager"&&balance?.configured&&<p>مانده استحقاقی: {formatMinutes(balance.balance_minutes)}</p>}
-          {preview&&<fieldset><legend>مازاد مرخصی: {formatMinutes(preview.excess)}</legend>{[["grant","افزایش سهمیه و تأیید کل"],["sick","ثبت مازاد به عنوان استعلاجی"],["unpaid","ثبت مازاد بدون حقوق"]].map(([k,label])=><label key={k}><input type="radio" checked={mode===k} onChange={()=>setMode(k)}/>{label}</label>)}</fieldset>}
+          {preview&&<LeaveExcess total={preview.total} balance={preview.balance} mode={mode} onChange={setMode} disabled={busy}/>}
           <button
             className={Styles.primarybutton}
             type="submit"
