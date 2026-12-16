@@ -78,6 +78,26 @@ export function cost(q, holidayDates) {
     });
   return { minutes, workdays };
 }
+// Usage follows the existing approval-date accounting policy. Refunds
+// are attributed to the original debit, not the month of the refund.
+export function monthlyPaidUsed(transactions,until=today()){
+ const [y,m]=parts(until);
+ const start=jalaliToISO(y+"/"+m+"/1");
+ const refunds=new Map();
+ for(const t of transactions){
+  if(t.effective_date>until||t.kind!=="adjustment")continue;
+  const match=/^(?:revoke:refund:(\d+)|usage:refund:(\d+):\d+)$/.exec(t.event_key||"");
+  if(!match)continue;
+  const id=match[1]||match[2];
+  refunds.set(id,(refunds.get(id)||0)+t.minutes);
+ }
+ return transactions.reduce((sum,t)=>{
+  if(t.kind!=="deduction"||t.effective_date<start||t.effective_date>until||t.minutes>=0)return sum;
+  const paid=-t.minutes;
+  const returned=Math.min(paid,Math.max(0,refunds.get(String(t.request_id))||0));
+  return sum+paid-returned;
+ },0);
+}
 export function ledger(db) {
   const one = (s, ...a) => db.prepare(s).get(...a),
     all = (s, ...a) => db.prepare(s).all(...a),
@@ -155,6 +175,7 @@ export function ledger(db) {
       effective_date: a.effective_date,
       opening_minutes: a.opening_minutes,
       monthly_minutes: MONTHLY,
+      monthly_used_minutes: monthlyPaidUsed(transactions,until),
       balance_minutes:
         a.opening_minutes + transactions.reduce((s, t) => s + t.minutes, 0),
       transactions,

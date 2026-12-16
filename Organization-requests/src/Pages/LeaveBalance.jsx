@@ -28,10 +28,11 @@ export default function LeaveBalance() {
             {[
               ["مانده قابل استفاده", data.balance_minutes],
               ["سهمیه ماهانه", data.monthly_minutes],
+              ["مرخصی استحقاقی مصرف‌شده در ماه جاری", data.monthly_used_minutes],
             ].map(([label, m]) => (
               <div key={label} className={Styles.card}>
                 <p>{label}</p>
-                <h2>{formatMinutes(m)}</h2>
+                <h2>{m==null?"—":formatMinutes(m)}</h2>
               </div>
             ))}
           </div>
