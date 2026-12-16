@@ -1,2 +1,7 @@
 .toast{position:fixed;inset:auto auto 24px 24px;z-index:150;width:min(360px,calc(100vw - 32px));box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #37636a;border-inline-start:3px solid #4dc7b7;border-radius:12px;background:#132b2def;color:#f1f4f9;box-shadow:0 12px 32px #0005;backdrop-filter:blur(12px);font-family:var(--font-persian,"IRANYekan",sans-serif);animation:appear .2s ease-out;}
 .icon{display:grid;place-items:center;flex-shrink:0;width:36px;height:36px;border-radius:50%;background:#4dc7b71c;color:#81e0d2;}.icon svg{width:21px;height:21px;}.content{display:grid;gap:5px;flex:1;min-width:0;overflow-wrap:anywhere;}.content strong{font-size:13px;color:#81e0d2;}.content span{font-size:12px;line-height:1.8;}.close{display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;border:0;border-radius:6px;color:#a0adbf;background:transparent;font:inherit;font-size:22px;cursor:pointer;}.close:hover{background:#ffffff12;color:white;}.close:focus-visible{outline:2px solid #4dc7b7;}@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(max-width:600px){.toast{left:16px;bottom:16px;}}@media(prefers-reduced-motion:reduce){.toast{animation:none}}@media print{.toast{display:none!important}}
+
+@media screen and (max-width:600px){
+ .toast{left:12px;right:12px;width:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));padding:12px;gap:8px;}
+ .close{min-width:44px;min-height:44px;}
+}

@@ -45,3 +45,14 @@
 .panel:disabled .option { cursor: default; opacity: .65; }
 @media(max-width:480px) { .panel .options .option { gap: 8px; padding: 10px; } .amount { display: none; } .summary small { font-size: 10px; } .resultGrid { grid-template-columns: 1fr; } }
 @media(prefers-reduced-motion:reduce) { .panel .options .option { transition: none; } }
+
+@media screen and (max-width:600px){
+ .panel{padding:10px;}
+ .summary{gap:5px;}
+ .summary>div{padding:10px 3px;}
+ .summary strong{font-size:17px;}
+ .panel .options .option{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;min-height:66px;}
+ .panel .options .option .amount{display:block;grid-column:2;justify-self:start;}
+ .optionText{overflow-wrap:anywhere;}
+}
+@media screen and (max-width:360px){.summary{grid-template-columns:1fr;}}

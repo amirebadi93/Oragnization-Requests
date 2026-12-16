@@ -21,3 +21,12 @@
 .actions button:hover {background:#fff;color:#080c12;}
 @keyframes appear {from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.popup,.option,.trigger,.actions button{animation:none;transition:none}}
+
+@media screen and (max-width:600px){
+ .field .trigger{width:44px;height:44px;right:2px;}
+ .field .input{min-height:46px;padding-inline-end:50px!important;font-size:16px!important;}
+ .popup{overscroll-behavior:contain;max-width:calc(100vw - 24px);}
+ .option{width:44px;height:44px;flex-basis:44px;}
+ .actions button{min-height:44px;}
+}
+@media screen and (max-height:480px){.wheel{height:112px;}.preview{font-size:19px;padding-bottom:5px;}}

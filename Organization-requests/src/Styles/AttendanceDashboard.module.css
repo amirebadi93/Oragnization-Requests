@@ -22,3 +22,15 @@
 @media(max-width:480px){ .monthbar { gap:8px; width:min(100%,260px); } .monthLabel h2 { font-size:16px; } }
 
 .absent{color:#ffb6b6}
+
+@media screen and (max-width:600px){
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .metric{padding:11px;}
+ .metric h2{font-size:16px;overflow-wrap:anywhere;}
+ .metric small{font-size:11px;line-height:1.7;}
+ .info{gap:8px 14px;font-size:12px;}
+ .heading{gap:8px;}
+ .detailButton{min-height:44px;}
+ .detail{overflow-wrap:anywhere;}
+}
+@media screen and (max-width:360px){.metrics{grid-template-columns:1fr;}}

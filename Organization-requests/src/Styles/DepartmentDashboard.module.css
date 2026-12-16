@@ -19,3 +19,16 @@ button.metric{cursor:pointer}button.metric:hover,button.metric[aria-pressed=true
 .filter{display:flex;align-items:center;gap:10px;color:#c1cbd8;font-size:12px;flex-wrap:wrap}
 .filter select{font:inherit;max-width:100%;min-width:136px;color:#f1f4f9}
 .muted{color:#a0adbf}
+
+@media screen and (max-width:1024px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr));}.section,.plan{min-width:0;}}
+@media screen and (max-width:600px){
+ .heading>div{min-width:0;flex:1 1 180px;}
+ .heading>button{min-height:44px;}
+ .meta{display:grid;gap:5px;}
+ .metric{padding:10px;min-height:76px;}
+ .metric span{line-height:1.6;}
+ .plan{padding:10px;}
+ .filter{display:grid;gap:6px;}
+ .filter select{width:100%;min-width:0;font-size:16px;}
+ .notice{font-size:12px;}
+}

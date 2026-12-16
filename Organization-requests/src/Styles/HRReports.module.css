@@ -50,3 +50,34 @@
  .printOverlay .printTable thead{display:table-header-group}
  .printOverlay .printTable tr{break-inside:avoid;page-break-inside:avoid}
 }
+
+@media screen{
+ .page,.result,.reportTable,.filters,.filterFields,.people,.tablewrap{min-width:0;max-width:100%;}
+ .peopleList{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));}
+ .peopleList label,.peopleList label span{min-width:0;overflow-wrap:anywhere;}
+ .tablewrap{overscroll-behavior-inline:contain;}
+}
+@media screen and (max-width:1024px){
+ .reportTable .tablewrap table{min-width:680px;}
+ .reportTable[data-report-mode="monthly"] .tablewrap table{min-width:1050px;}
+ .printToolbar button{min-height:44px;}
+}
+@media screen and (max-width:600px){
+ .page,.filterFields{gap:12px;}
+ .grid{grid-template-columns:minmax(0,1fr);gap:12px;}
+ .people{padding:10px;}
+ .peopleList{grid-template-columns:1fr;max-height:280px;}
+ .peopleList label{min-height:44px;}
+ .tabs,.actions{gap:8px;}
+ .tabs button,.actions button{flex:1 1 125px;min-height:44px;padding:9px;}
+ .primary{width:100%;}
+ .tablewrap th,.tablewrap td{min-width:85px;}
+ .tablewrap td:first-child{min-width:120px;}
+ .reportTable .tablewrap table{min-width:700px;}
+ .reportTable[data-report-mode="monthly"] .tablewrap table{min-width:1100px;}
+ .printOverlay{padding:8px;}
+ .printToolbar{padding:8px;gap:8px;}
+ .printToolbar strong{width:100%;text-align:center;}
+ .reportPaper{padding:12px;min-height:0;}
+ .reportPaper header h2{font-size:15px;}
+}
