@@ -83,3 +83,32 @@ test("Excel archive has valid ZIP framing, numeric durations and inline safe tex
  assert.match(sheet,/<c r="C2"\/>/);
  assert.match(sheet,/&lt;a&amp;b&gt;/);assert.match(entries["xl/styles.xml"],/\[h\]:mm/);
 });
+
+test("definitive grace bounds allow independent days after incomplete attendance",()=>{
+ const db=fixture();
+ try{
+  employment(db,1,{start:"2026-12-01",end:null},2);
+  const records=[
+   row("2026-12-01 10:45:00"),row("2026-12-01 18:00:00"),
+   row("2026-12-02 10:00:00"),
+   row("2026-12-03 10:20:00"),row("2026-12-03 14:00:00"),
+   row("2026-12-05 10:00:00"),row("2026-12-05 17:00:00")
+  ];
+  importRows(db,records,{start:"2026-12-01",end:"2026-12-06"});
+  const get=()=>attendanceMonth(db,1,"1405-09","2026-12-06");
+  let report=get(),day=d=>report.rows.find(r=>r.date===d);
+  assert.equal(day("2026-12-01").finalAbsence,0);
+  assert.equal(day("2026-12-02").state,"incomplete");
+  assert.equal(day("2026-12-02").punches[0].time,"10:00");
+  assert.equal(day("2026-12-02").entry,null);
+  assert.equal(day("2026-12-03").finalAbsence,20);
+  assert.equal(day("2026-12-04").finalAbsence,0);
+  assert.equal(day("2026-12-05").finalAbsence,60);
+  assert.equal(report.totals.finalAbsence,null);
+  db.exec("UPDATE attendance_coverage SET verified=0 WHERE date='2026-12-01'");
+  report=get();
+  assert.equal(day("2026-12-03").finalAbsence,null);
+  assert.equal(day("2026-12-05").finalAbsence,60);
+  assert.equal(report.totals.finalAbsence,null);
+ }finally{db.close()}
+});

@@ -57,16 +57,28 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
       mission:calculation.incomplete?null:calculation.mission,
       finalAbsence:null,coverage:verified?"verified":coverageDays.has(date)?"imported":"unverified",
       punches:punches.map(({occurred_at,direction,source,invalid})=>({time:occurred_at.slice(11,16),direction,source,invalid})),
-      leaves:dayLeaves,missions:dayMissions});
+      leaves:dayLeaves,missions:dayMissions,corrections:corrections.filter(q=>q.date===date)});
   }
   const eligible=rows.filter(r=>r.employed!==false&&r.absence!==null&&r.late!==null);
   const summary=summarizeDays(eligible);
   const estimates=new Map(summary.rows.map(r=>[r.date,r]));
-  let priorUncertain=false;
+  // Bound the amount of grace already consumed by completed earlier days.
+  // An uncertain day can consume up to the remaining allowance, but cannot
+  // undo allowance consumed by earlier definitive days.
+  let minUsed=0,maxUsed=0;
   const resultRows=rows.map(r=>{
-    if(r.employed!==false&&r.required!==0&&r.state!=="off"&&!r.definitive)priorUncertain=true;
     const estimate=estimates.get(r.date);
-    const finalAbsence=r.definitive&&!priorUncertain?estimate?.finalAbsence??null:null;
+    let finalAbsence=null;
+    if(r.definitive&&r.absence!==null&&r.late!==null){
+      const eligibleLate=Math.min(r.absence,r.late);
+      const minAllowance=Math.min(eligibleLate,Math.max(0,MONTHLY_GRACE-maxUsed));
+      const maxAllowance=Math.min(eligibleLate,Math.max(0,MONTHLY_GRACE-minUsed));
+      if(minAllowance===maxAllowance)finalAbsence=r.absence-minAllowance;
+      minUsed=Math.min(MONTHLY_GRACE,minUsed+eligibleLate);
+      maxUsed=Math.min(MONTHLY_GRACE,maxUsed+eligibleLate);
+    }else if(r.employed!==false&&r.state!=="off"&&r.state!=="ongoing"&&r.required!==0){
+      maxUsed=MONTHLY_GRACE;
+    }
     return {...r,allowance:estimate?.allowance??null,estimatedAbsence:estimate?.finalAbsence??null,finalAbsence};
   });
   const sum=field=>resultRows.filter(r=>r.employed!==false&&r.state!=="ongoing").reduce((n,r)=>n+(r[field]??0),0);
