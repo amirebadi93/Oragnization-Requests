@@ -42,7 +42,7 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
     const employed=employment?date>=employment.start_date&&(!employment.end_date||date<=employment.end_date):null;
     const verified=coverageDays.get(date)===true;
     const fullyExcused=!off&&!observed&&calculation.absence===0;
-    const definitive=!ongoing&&employed===true&&!calculation.incomplete&&!invalidOnly&&!pending&&(off||verified);
+    const definitive=!ongoing&&employed===true&&!calculation.incomplete&&!invalidOnly&&(off||verified);
     const estimable=!ongoing&&employed!==false&&!calculation.incomplete&&!invalidOnly&&(completePair||fullyExcused||definitive);
     const state=employed===false?"outside":ongoing?"ongoing":calculation.incomplete||invalidOnly?"incomplete":off?"off":completePair?"recorded":fullyExcused?"excused":definitive?"absent":"unknown";
     rows.push({...calculation,state,holiday:holidays.find(h=>h.date===date)?.name||null,employed,definitive,

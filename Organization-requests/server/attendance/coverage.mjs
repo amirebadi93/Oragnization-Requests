@@ -43,7 +43,12 @@ export function recordSnapshot(db,snapshot,rows){
   const keys=new Set(records.map(r=>r.BadgeNumber+"|"+r.CheckTime));
   const stale=local.all(d+" 00:00:00",d+" 24:00:00").filter(r=>!keys.has(r.source_event_key)).length;
   const hash=createHash("sha256").update(JSON.stringify(records.map(r=>["BadgeNumber","CheckTime","CheckType","MachineNumber","VerifyMode","Invalid","OriginalCheckType","Source"].map(k=>r[k])))).digest("hex");
-  const old=previous.get(d),keep=Boolean(old?.verified&&old.snapshot_complete&&old.snapshot_hash===hash&&!stale);
-  statement.run(d,Number(keep),hash,stale,keep?old.note:null,keep?old.actor_id:null,keep?old.verified_at:null);
+  const old=previous.get(d);
+  // A complete, successful full-day import establishes coverage automatically.
+  // An explicit HR revocation stays in force for an identical snapshot.
+  const same=old?.snapshot_complete&&old.snapshot_hash===hash;
+  const revoked=same&&old.verified===0&&old.actor_id!=null;
+  const verified=!stale&&!revoked;
+  statement.run(d,Number(verified),hash,stale,same?old.note:null,same?old.actor_id:null,same?old.verified_at:null);
  }
 }

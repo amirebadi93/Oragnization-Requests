@@ -48,7 +48,7 @@ test("snapshot confirmation, idempotent imports and stale source discrepancy",()
   const coverage=()=>db.prepare("SELECT * FROM attendance_coverage WHERE date=?").get(snapshot.start);
   const confirm={start:snapshot.start,end:snapshot.start,verified:true,note:"Device data checked"};
   assert.throws(()=>verifyCoverage(db,confirm,2),/خروجی/);
-  importRows(db,entries,snapshot);assert.equal(coverage().verified,0);
+  importRows(db,entries,snapshot);assert.equal(coverage().verified,1);
   verifyCoverage(db,confirm,2);assert.equal(coverage().verified,1);
   importRows(db,entries,snapshot);assert.equal(coverage().verified,1);
   importRows(db,[{...entries[0],CheckType:1}]);assert.equal(coverage().snapshot_complete,0);assert.equal(coverage().verified,0);
