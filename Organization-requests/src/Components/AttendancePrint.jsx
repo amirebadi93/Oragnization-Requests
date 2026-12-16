@@ -62,7 +62,7 @@ export default function AttendancePrint({request:r,onClose}) {
       <button type="button" onClick={onClose}>بستن</button>
     </div>
     {error&&<p role="alert" className={P.error}>قالب چاپ یافت نشد. فایل‌های forgotten.png و mission.png را در پوشه public/forms قرار دهید.</p>}
-    <article className={S.sheet}>
+    <div className={P.previewScroll} data-scroll-table="" tabIndex={0} role="region" aria-label="پیش نمایش فرم"><article className={S.sheet}>
       <div className={S.template} style={{aspectRatio:w+"/"+h}}>
         <img src={import.meta.env.BASE_URL+"forms/"+r.kind+".png"} alt={kinds[r.kind]+" — نادیا پرواز"} onLoad={()=>setLoaded(true)} onError={()=>setError(true)}/>
         {loaded&&!error&&fields}
@@ -85,6 +85,6 @@ export default function AttendancePrint({request:r,onClose}) {
         </div>)}
         <small>این اطلاعات از سوابق سامانه پرسنلی استخراج شده‌اند. محل امضا برای امضای دستی خالی است.</small>
       </section>}
-    </article>
+    </article></div>
   </div>,document.body);
 }

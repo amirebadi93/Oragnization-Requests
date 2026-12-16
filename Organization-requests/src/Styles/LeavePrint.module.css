@@ -184,3 +184,9 @@
  /* Keep original form geometry readable, with independent preview scrolling. */
  .leaveSheet{width:100%;min-width:560px;margin:0;}
 }
+
+@media screen{
+ .previewScroll{max-width:100%;min-width:0;overflow:auto;overscroll-behavior-inline:contain;}
+ body:has(> .overlay){overflow:hidden;}
+}
+@media print{.previewScroll{display:block;width:auto;overflow:visible!important;margin:0;padding:0;}}

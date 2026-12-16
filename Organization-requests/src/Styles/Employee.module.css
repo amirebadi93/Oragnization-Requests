@@ -778,3 +778,8 @@ p.leaveOverlapWarning { color: #f1ca82; }
  .attendanceSelect::picker(select){max-inline-size:calc(100vw - 24px);max-block-size:55dvh;overflow:auto;}
 }
 @media screen and (max-width:360px){.cards{grid-template-columns:1fr;}.employeemain{padding-inline:10px;}.card,.welcome{padding:11px;}}
+
+@media screen and (max-width:600px){
+ .requestform .dateinputwrap .calendarbutton{min-width:44px;min-height:44px;padding:0;}
+ .tablewrap:has(>table[data-record-table]){overflow:visible;}
+}

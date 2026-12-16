@@ -196,3 +196,8 @@ button:not(:disabled):active, a[role="button"]:active { scale: .96; }
  :where(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px;}
  :where(button,select,a[role=button]){touch-action:manipulation;}
 }
+
+@media screen and (max-width:600px){
+ table[data-record-table] td[dir="ltr"]{direction:rtl;}
+ table[data-record-table] td[dir="ltr"] .record-value{direction:ltr;text-align:right;}
+}

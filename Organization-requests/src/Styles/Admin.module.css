@@ -289,3 +289,10 @@
  .decision .actions>button{flex:1 1 120px;}
 }
 @media screen and (max-width:360px){.detailGrid,.roleGrid,.metrics{grid-template-columns:1fr;}.shell{padding-inline:10px;}}
+
+@media screen and (max-width:600px){
+ .detailDialog .actions{display:flex;flex-wrap:wrap;}
+ .detailDialog .decision button{min-height:44px;}
+ .table td[data-action-cell]{border-bottom:0;}
+ .shell .actions select.reviewSelect::picker(select){max-inline-size:calc(100vw - 24px);max-block-size:55dvh;overflow:auto;}
+}
