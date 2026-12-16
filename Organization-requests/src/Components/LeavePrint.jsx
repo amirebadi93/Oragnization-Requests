@@ -31,6 +31,7 @@ export default function LeavePrint({request:r,onClose}){
  text('approverposition',persianRole(approver?.position),75,320.6+(daily?28.8:0),126),
  check('approved',daily?357.8:357.4,daily?306.1:277.3)
  ];
+ if(!daily&&r.leavetype){fields.push(text('leaveType','نوع مرخصی درخواستی: '+r.leavetype,50,370,495,true));}
  if(r.paid_minutes!=null){fields.push(text('allocation','تفکیک کل درخواست (دقیقه): استحقاقی '+fa(r.paid_minutes)+'، استعلاجی '+fa(r.sick_minutes)+'، بدون حقوق '+fa(r.unpaid_minutes)+'، افزایش سهمیه '+fa(r.extra_minutes),50,daily?410:381,495,true));}
  if(r.usage&&r.usage.present_minutes>0){const u=r.usage;fields.push(text('usage','کارکرد واقعی (دقیقه): درخواست '+fa(u.requested_minutes)+'، حضور '+fa(u.present_minutes)+'، مصرف '+fa(u.used_minutes)+'، بازگشت مانده '+fa(u.refund_minutes-u.grant_reversed_minutes),50,daily?421:392,495,true));fields.push(text('usageAllocation','مصرف واقعی: استحقاقی '+fa(u.paid_minutes)+'، استعلاجی '+fa(u.sick_minutes)+'، بدون حقوق '+fa(u.unpaid_minutes)+'، افزایش سهمیه '+fa(u.extra_minutes),50,daily?432:403,495,true));}
  if(daily&&!(r.paid_minutes!=null&&((r.sick_minutes>0&&r.leavetype!=='استعلاجی')||(r.unpaid_minutes>0&&r.leavetype!=='بدون حقوق')))){const x={'استعلاجی':444.3,'استحقاقی':357.4,'بدون حقوق':261.8}[r.leavetype];if(x!=null)fields.push(check('category',x,213.9))}

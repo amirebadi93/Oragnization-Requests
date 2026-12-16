@@ -28,6 +28,11 @@ const parts = (iso) => {
   return [Number(p.year), Number(p.month), Number(p.day)];
 };
 const isoDay = (n) => new Date(n).toISOString().slice(0, 10);
+export function validateLeaveType(value) {
+  if(typeof value!=="string"||!["استحقاقی","استعلاجی","بدون حقوق"].includes(value.trim()))
+    throw Object.assign(new Error("نوع مرخصی نامعتبر"),{status:400});
+  return value.trim();
+}
 export function cost(q, holidayDates) {
   const holidays = new Set(holidayDates),
     start = Date.parse(q.date),

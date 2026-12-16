@@ -6,7 +6,7 @@ import { hrReport } from "./attendance/hr-report.mjs";
 import { attendanceMonth } from "./attendance/report.mjs";
 import { attendanceRequests } from "./attendance/requests.mjs";
 import { setLoginBlocked } from "./account-access.mjs";
-import { ledger, cost, today } from "./leave.mjs";
+import { ledger, cost, today, validateLeaveType } from "./leave.mjs";
 import http from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, mkdirSync } from "node:fs";
@@ -174,9 +174,7 @@ function leaveFields(b){
         holidayDates(),
       );
       const days = type === "daily" ? c.workdays : null;
-      const lt = type === "daily" ? str(b.leavetype) : "استحقاقی";
-      if (!["استحقاقی", "استعلاجی", "بدون حقوق"].includes(lt))
-        fail(400, "نوع مرخصی نامعتبر");
+      const lt = validateLeaveType(b.leavetype);
       return {type,start,end,st,et,days,lt,c,replacement:str(b.replacement)};
 }
 function roleAllowed(actor, target) {

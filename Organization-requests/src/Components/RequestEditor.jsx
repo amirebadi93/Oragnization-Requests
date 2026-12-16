@@ -15,14 +15,15 @@ export default function RequestEditor({request:r,busy,onSave,onClose,error}){
   try{
    const d=jalaliToISO(date),last=type==="daily"?jalaliToISO(enddate):d;
    if(last<d||(needsStart&&!start)||(needsEnd&&!end)||(needsStart&&needsEnd&&end<=start))throw Error("تاریخ یا ساعت نامعتبر است");
-   onSave(attendance?{kind:type,date:d,punch_type:punch,starttime:start,endtime:end,location,reason}:{type,date:d,enddate:last,starttime:start,endtime:end,leavetype:type==="hourly"?"استحقاقی":leaveType,replacement});
+   onSave(attendance?{kind:type,date:d,punch_type:punch,starttime:start,endtime:end,location,reason}:{type,date:d,enddate:last,starttime:start,endtime:end,leavetype:leaveType,replacement});
   }catch(e){setLocalError(e.message)}
  }
  return <><h2>ویرایش درخواست</h2><p>ویرایش فقط پیش از اولین تأیید امکان‌پذیر است.</p>{(localError||error)&&<p role="alert" className={S.fieldError}>{localError||error}</p>}
  <form className={S.requestform} onSubmit={submit}>
  <label>نوع درخواست<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(attendance?{forgotten:"فراموشی تردد",mission:"مأموریت"}:{hourly:"مرخصی ساعتی",daily:"مرخصی روزانه"}).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
  <JalaliDateInput name="edit-date" label="تاریخ شروع" value={date} onChange={setDate}/>
- {type==="daily"&&<><JalaliDateInput name="edit-end" label="تاریخ پایان" value={enddate} onChange={setEnddate}/><label>نوع مرخصی<select value={leaveType} onChange={e=>setLeaveType(e.target.value)}>{["استحقاقی","استعلاجی","بدون حقوق"].map(v=><option key={v}>{v}</option>)}</select></label></>}
+ {type==="daily"&&<JalaliDateInput name="edit-end" label="تاریخ پایان" value={enddate} onChange={setEnddate}/>}
+ {!attendance&&<label>نوع مرخصی<select value={leaveType} onChange={e=>setLeaveType(e.target.value)}>{["استحقاقی","استعلاجی","بدون حقوق"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>}
  {type==="forgotten"&&<label>نوع تردد<select value={punch} onChange={e=>setPunch(e.target.value)}><option value="entry">ورود</option><option value="exit">خروج</option><option value="both">ورود و خروج</option></select></label>}
  {needsStart&&<label>ساعت شروع / ورود<TimePicker name="edit-start" value={start} onValueChange={setStart} required/></label>}
  {needsEnd&&<label>ساعت پایان / خروج<TimePicker name="edit-end-time" value={end} onValueChange={setEnd} required/></label>}

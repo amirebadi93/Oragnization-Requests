@@ -50,7 +50,7 @@ function LeaveRequest({ onAdd, employee }) {
       const enddate = type === "daily" ? jalaliToISO(dailyEndDate) : date;
 
       let options={};
-      if(employee.kind==="hr_manager"&&(type==="hourly"||data.leavetype==="استحقاقی")){
+      if(employee.kind==="hr_manager"&&data.leavetype==="استحقاقی"){
         const current=await api("/leave/balance");setBalance(current);
         if(!current.configured)throw Error("ابتدا مانده اولیه پرسنل را تنظیم کنید");
         const total=cost({...data,type,date,enddate},holidays).minutes;
@@ -97,6 +97,7 @@ function LeaveRequest({ onAdd, employee }) {
             onClick={() => {
               setParams({ type: "hourly" });
               validation.clear();
+              setPreview(null);setMode("");
               setError("");
             }}
           >
@@ -112,6 +113,7 @@ function LeaveRequest({ onAdd, employee }) {
             onClick={() => {
               setParams({ type: "daily" });
               validation.clear();
+              setPreview(null);setMode("");
               setError("");
             }}
           >
@@ -174,16 +176,18 @@ function LeaveRequest({ onAdd, employee }) {
                 مدت مرخصی بر اساس روزهای کاری و تعطیلات محاسبه می‌شود.
               </p>
 
-              <label>
-                نوع مرخصی
-                <select name="leavetype" required>
-                  <option value="استحقاقی">استحقاقی</option>
-                  <option value="استعلاجی">استعلاجی</option>
-                  <option value="بدون حقوق">بدون حقوق</option>
-                </select>
-              </label>
+
             </>
           )}
+
+          <label>
+            نوع مرخصی
+            <select name="leavetype" required onChange={()=>{setPreview(null);setMode("");}}>
+              <option value="استحقاقی">استحقاقی</option>
+              <option value="استعلاجی">استعلاجی</option>
+              <option value="بدون حقوق">بدون حقوق</option>
+            </select>
+          </label>
 
           <label {...validation.fieldProps("replacement")}>
             نام همکار جانشین
