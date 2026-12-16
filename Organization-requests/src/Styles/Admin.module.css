@@ -200,3 +200,5 @@
     .shell > .card { background: rgba(8, 12, 18, 0.88); }
   }
 }
+
+.accessActive,.accessInactive{display:inline-block;padding:4px 8px;border-radius:6px;white-space:nowrap;}.accessActive{color:#81e0d2;background:#4dc7b710;}.accessInactive{color:#f2bd84;background:#d49b4d15;}.shell .table .disableLogin{background:#a76c221c;color:#f2bd84;border-color:#967044;}.shell .table .disableLogin:hover:not(:disabled){background:#a76c2238;}.shell .table .enableLogin{background:#173d36;color:#91e7cf;border-color:#367966;}

@@ -3,6 +3,7 @@ import { employment, verifyCoverage } from "./attendance/coverage.mjs";
 import { hrReport } from "./attendance/hr-report.mjs";
 import { attendanceMonth } from "./attendance/report.mjs";
 import { attendanceRequests } from "./attendance/requests.mjs";
+import { setLoginBlocked } from "./account-access.mjs";
 import { ledger, cost, today } from "./leave.mjs";
 import http from "node:http";
 import { DatabaseSync } from "node:sqlite";
@@ -55,7 +56,7 @@ const email = (v) => {
   return v;
 };
 const selectUser =
-  "SELECT u.id,u.punch_id,u.first_name,u.last_name,u.email,u.username,u.department_id,u.role_id,u.active,u.must_change_password,r.name AS role,r.kind,d.name AS department,u.first_name||' '||u.last_name AS name,r.name AS position FROM users u JOIN roles r ON r.id=u.role_id LEFT JOIN departments d ON d.id=u.department_id";
+  "SELECT u.id,u.punch_id,u.first_name,u.last_name,u.email,u.username,u.department_id,u.role_id,u.active,EXISTS(SELECT 1 FROM account_login_blocks lb WHERE lb.user_id=u.id) AS login_blocked,u.must_change_password,r.name AS role,r.kind,d.name AS department,u.first_name||' '||u.last_name AS name,r.name AS position FROM users u JOIN roles r ON r.id=u.role_id LEFT JOIN departments d ON d.id=u.department_id";
 const user = (id) => one(selectUser + " WHERE u.id=?", id);
 const hr = (u) => ["admin", "hr_manager", "hr_client"].includes(u.kind);
 const manager = (u) => ["admin", "hr_manager"].includes(u.kind);
@@ -198,7 +199,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (++rate.count > 12) fail(429, "Try again later");
       const row = one(
-        "SELECT * FROM users WHERE username=? AND active=1",
+        "SELECT * FROM users WHERE username=? AND active=1 AND NOT EXISTS(SELECT 1 FROM account_login_blocks WHERE user_id=users.id)",
         str(b.username, 80),
       );
       if (
@@ -228,7 +229,7 @@ const server = http.createServer(async (req, res) => {
           Date.now(),
         );
     const a = session && user(session.user_id);
-    if (!a?.active) fail(401, "لطفا وارد شوید");
+    if (!a?.active || a.login_blocked) fail(401, "لطفا وارد شوید");
     if (path === "/api/me" && method === "GET") return response(res, 200, a);
     if (path === "/api/logout" && method === "POST") {
       run("DELETE FROM sessions WHERE token_hash=?", hash(token));
@@ -558,6 +559,12 @@ const server = http.createServer(async (req, res) => {
       });
       return response(res, 201, user(id));
     }
+    const accessPath = path.match(/^\/api\/admin\/users\/(\d+)\/login-access$/);
+    if (accessPath && method === "PATCH") {
+      const id=int(accessPath[1]);
+      tx(()=>setLoginBlocked(db,a,id,b.blocked,roleAllowed));
+      return response(res,200,user(id));
+    }
     const target = path.match(/^\/api\/admin\/users\/(\d+)$/);
     if (target && hr(a) && ["PATCH", "DELETE"].includes(method)) {
       const id = int(target[1]),
@@ -567,7 +574,7 @@ const server = http.createServer(async (req, res) => {
       if (
         u.kind === "admin" &&
         one(
-          "SELECT count(*) AS n FROM users u JOIN roles r ON r.id=u.role_id WHERE u.active=1 AND r.kind='admin'",
+          "SELECT count(*) AS n FROM users u JOIN roles r ON r.id=u.role_id WHERE u.active=1 AND r.kind='admin' AND NOT EXISTS(SELECT 1 FROM account_login_blocks WHERE user_id=u.id)",
         ).n <= 1
       )
         fail(409, "آخرین مدیر سیستم");
@@ -635,7 +642,7 @@ const server = http.createServer(async (req, res) => {
       const id = int(dept[1]);
       const h = user(int(b.head_user_id));
       if (
-        !h?.active ||
+        !h?.active || h.login_blocked ||
         h.department_id !== id ||
         !["head", "admin", "hr_manager", "hr_client"].includes(h.kind)
       )

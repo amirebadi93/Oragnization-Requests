@@ -49,3 +49,6 @@ CREATE TABLE IF NOT EXISTS attendance_coverage(date TEXT PRIMARY KEY,imported_at
 CREATE TABLE IF NOT EXISTS leave_allocations(request_id INTEGER PRIMARY KEY REFERENCES requests(id),paid_minutes INTEGER NOT NULL CHECK(paid_minutes>=0),sick_minutes INTEGER NOT NULL CHECK(sick_minutes>=0),unpaid_minutes INTEGER NOT NULL CHECK(unpaid_minutes>=0),extra_minutes INTEGER NOT NULL CHECK(extra_minutes>=0),actor_id INTEGER NOT NULL REFERENCES users(id),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
 
 CREATE TABLE IF NOT EXISTS leave_policy(id INTEGER PRIMARY KEY CHECK(id=1),effective_date TEXT NOT NULL);
+
+-- Login suspension is distinct from employee deactivation and employment history.
+CREATE TABLE IF NOT EXISTS account_login_blocks(user_id INTEGER PRIMARY KEY REFERENCES users(id),actor_id INTEGER NOT NULL REFERENCES users(id),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);

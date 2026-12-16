@@ -384,9 +384,9 @@ export default function Admin({ employee, onLogout }) {
                       <td>{u.username}</td>
                       <td>{u.department}</td>
                       <td>{roleLabel(u.role, u.kind)}</td>
-                      <td>{u.active ? "فعال" : "غیرفعال"}</td>
+                      <td><span className={u.active && !u.login_blocked ? S.accessActive : S.accessInactive}>{!u.active ? "غیرفعال" : u.login_blocked ? "ورود مسدود" : "فعال"}</span></td>
                       <td>
-                        {u.active &&
+                        {Boolean(u.active) &&
                           u.id !== employee.id &&
                           allowed(u.kind) && (
                             <>
@@ -420,6 +420,11 @@ export default function Admin({ employee, onLogout }) {
                               >
                                 حذف
                               </button>
+                              <button type="button" className={u.login_blocked ? S.enableLogin : S.disableLogin} disabled={busy} onClick={()=>{
+                                const blocked=!u.login_blocked;
+                                if(!confirm(blocked?"ورود این کاربر مسدود شود؟ نشست‌های فعال پایان می‌یابند و سوابق حفظ می‌شوند.":"ورود این کاربر دوباره فعال شود؟"))return;
+                                act(()=>api("/admin/users/"+u.id+"/login-access","PATCH",{blocked}),blocked?"ورود کاربر غیرفعال شد":"ورود کاربر فعال شد");
+                              }}>{u.login_blocked?"فعال‌سازی ورود":"غیرفعال‌سازی ورود"}</button>
                             </>
                           )}
                       </td>
@@ -490,7 +495,7 @@ export default function Admin({ employee, onLogout }) {
                   {users
                     .filter(
                       (u) =>
-                        u.active &&
+                        u.active && !u.login_blocked &&
                         u.department_id === d.id &&
                         u.kind !== "employee",
                     )
