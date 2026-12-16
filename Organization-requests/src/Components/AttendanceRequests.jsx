@@ -268,7 +268,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
           </select>
           {review&&<ReviewerFilters rows={rows} department={department} person={person} order={order} onDepartmentChange={setDepartment} onPersonChange={setPerson} onOrderChange={setOrder}/>}
         </div>
-        <div className={S.tablewrap}>
+        <div className={S.tablewrap} data-scroll-table="" tabIndex={0} role="region" aria-label="جدول اطلاعات">
           <table className={S.table}>
             <thead>
               <tr>

@@ -34,6 +34,8 @@ function JalaliDateInput({
           format="YYYY/MM/DD"
           editable={false}
           calendarPosition="bottom-right"
+          portal
+          zIndex={10001}
           inputClass={Styles.datepickerinput}
           containerClassName={Styles.datepickercontainer}
           placeholder="۱۴۰۵/۰۹/۲۲"

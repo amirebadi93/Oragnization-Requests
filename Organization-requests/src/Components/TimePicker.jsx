@@ -30,7 +30,7 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
     if(open){setOpen(false);return;}
     const r=triggerRef.current.getBoundingClientRect();
     const width=Math.min(300,window.innerWidth-24);
-    const maxHeight=Math.max(120,Math.min(350,window.innerHeight-24));
+    const maxHeight=Math.max(48,Math.min(350,window.innerHeight-24));
     const above=r.bottom+8+maxHeight>window.innerHeight-12;
     const top=above?Math.max(12,r.top-maxHeight-8):r.bottom+8;
     setPosition({left:Math.max(12,Math.min(r.right-width,window.innerWidth-width-12)),top,width,maxHeight,"--picker-origin":above?"bottom right":"top right"});
@@ -71,7 +71,8 @@ export default function TimePicker({name,required=false,value,onValueChange,onFi
     choose(i,options[target]);
     const button=e.currentTarget.parentElement.children[target];
     button.focus({preventScroll:true});
-    button.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+    const wheel=button.parentElement;
+    wheel.scrollTo({top:button.offsetTop-(wheel.clientHeight-button.offsetHeight)/2,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }
   return <span className={S.field}>
     <input ref={inputRef} name={name} type="text" inputMode="numeric" dir="ltr"
