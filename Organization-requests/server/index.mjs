@@ -1,3 +1,4 @@
+import { submissionRoute, autoApproveLeave } from "./approval.mjs";
 import { employment, verifyCoverage } from "./attendance/coverage.mjs";
 import { hrReport } from "./attendance/hr-report.mjs";
 import { attendanceMonth } from "./attendance/report.mjs";
@@ -390,18 +391,6 @@ const server = http.createServer(async (req, res) => {
         ),
       );
     if (path === "/api/requests" && method === "POST") {
-      const dep = one(
-        "SELECT * FROM departments WHERE id=?",
-        a.department_id ?? 0,
-      );
-      const head = dep?.head_user_id && user(dep.head_user_id);
-      if (
-        !head?.active ||
-        !["head", "admin", "hr_manager", "hr_client"].includes(head.kind)
-      )
-        fail(409, "مدیر واحد تعیین نشده است");
-      if (head.id === a.id)
-        fail(409, "برای درخواست مدیر واحد باید تاییدکننده دیگری تعیین شود");
       const type = b.type;
       if (!["daily", "hourly"].includes(type)) fail(400, "نوع درخواست نامعتبر");
       const start = date(b.date),
@@ -419,11 +408,12 @@ const server = http.createServer(async (req, res) => {
       if (!["استحقاقی", "استعلاجی", "بدون حقوق"].includes(lt))
         fail(400, "نوع مرخصی نامعتبر");
       const id = tx(() => {
+        const route = submissionRoute(db,a);
         const id = run(
           "INSERT INTO requests(user_id,department_id,head_user_id,employee_name,type,date,enddate,starttime,endtime,days,leavetype,replacement) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
           a.id,
-          dep.id,
-          head.id,
+          route.departmentId,
+          route.headId,
           a.name,
           type,
           start,
@@ -440,6 +430,7 @@ const server = http.createServer(async (req, res) => {
           c.minutes,
           c.workdays,
         );
+        autoApproveLeave(db,Number(id),a,route,leave);
         return id;
       });
       return response(

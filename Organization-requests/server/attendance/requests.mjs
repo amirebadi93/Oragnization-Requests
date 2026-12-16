@@ -1,3 +1,4 @@
+import { submissionRoute, automaticHead } from "../approval.mjs";
 import { today } from "../leave.mjs";
 const fail = (status, message) => {
   throw Object.assign(new Error(message), { status });
@@ -72,16 +73,7 @@ export function attendanceRequests(db) {
     }
     if (start && end && start >= end) fail(400, "ساعت پایان نامعتبر");
     return tx(() => {
-      const dep = one(
-        "SELECT d.*,u.active,r.kind FROM departments d JOIN users u ON u.id=d.head_user_id JOIN roles r ON r.id=u.role_id WHERE d.id=?",
-        a.department_id ?? 0,
-      );
-      if (
-        !dep?.active ||
-        !["head", "admin", "hr_manager", "hr_client"].includes(dep.kind) ||
-        dep.head_user_id === a.id
-      )
-        fail(409, "مدیر تاییدکننده دیگری تعیین شود");
+      const route = submissionRoute(db,a);
       if (
         one(
           "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind=? AND status IN ('pending_head','pending_hr')",
@@ -94,8 +86,8 @@ export function attendanceRequests(db) {
       const id = run(
         "INSERT INTO attendance_requests(user_id,department_id,head_user_id,employee_name,employee_position,kind,date,punch_type,starttime,endtime,location,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         a.id,
-        dep.id,
-        dep.head_user_id,
+        route.departmentId,
+        route.headId,
         a.name,
         a.position || "",
         kind,
@@ -106,6 +98,8 @@ export function attendanceRequests(db) {
         location,
         reason,
       ).lastInsertRowid;
+      if(route.autoHead)automaticHead(db,"attendance_requests",Number(id),a);
+      if(route.autoHR)return applyDecision(a,Number(id),{decision:"approve"}, "تأیید خودکار مدیر منابع انسانی");
       return get(Number(id));
     });
   }
@@ -126,7 +120,9 @@ export function attendanceRequests(db) {
     const note = typeof b.note === "string" ? b.note.trim().slice(0, 1000) : "";
     if (b.decision === "reject" && !note)
       fail(400, "علت رد درخواست الزامی است");
-    return tx(() => {
+    return tx(() => applyDecision(a,id,b,note));
+  }
+  function applyDecision(a,id,b,note){
       const q = get(id);
       if (!visible(a, q)) fail(404, "درخواست یافت نشد");
       const stage =
@@ -212,7 +208,6 @@ export function attendanceRequests(db) {
         String(id),
       );
       return detail(a, id);
-    });
   }
   function list(a, review = false) {
     if (!review)
