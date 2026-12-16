@@ -18,6 +18,19 @@ const kinds = {
   head: "مدیر واحد",
   employee: "پرسنل",
 };
+const defaultRoleNames = {
+  admin: "System Administrator",
+  hr_manager: "HR Manager",
+  hr_client: "HR Client",
+  head: "Department Head",
+  employee: "Employee",
+};
+const roleLabel = (name, kind) => {
+  const label = kinds[kind];
+  if (!label) return name || "—";
+  if (!name || name === defaultRoleNames[kind] || name === label) return label;
+  return label + " — " + name;
+};
 const empty = {
   punch_id: "",
   first_name: "",
@@ -328,7 +341,7 @@ export default function Admin({ employee, onLogout }) {
                     .filter((r) => allowed(r.kind))
                     .map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.name}
+                        {roleLabel(r.name, r.kind)}
                       </option>
                     ))}
                 </select>
@@ -370,7 +383,7 @@ export default function Admin({ employee, onLogout }) {
                       <td>{u.name}</td>
                       <td>{u.username}</td>
                       <td>{u.department}</td>
-                      <td>{u.role}</td>
+                      <td>{roleLabel(u.role, u.kind)}</td>
                       <td>{u.active ? "فعال" : "غیرفعال"}</td>
                       <td>
                         {u.active &&
