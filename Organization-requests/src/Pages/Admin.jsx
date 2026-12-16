@@ -1,4 +1,6 @@
 import SuccessToast from "../Components/SuccessToast";
+import ReviewerFilters from "../Components/ReviewerFilters";
+import {filterReviewRequests} from "../reviewFilters";
 import LeavePrint from "../Components/LeavePrint";
 import AttendanceRequests from "../Components/AttendanceRequests";
 import AdminSidebar from "../Components/AdminSidebar";
@@ -54,6 +56,8 @@ export default function Admin({ employee, onLogout }) {
     [editing, setEditing] = useState(null),
     [filter, setFilter] = useState("all"),
     [order, setOrder] = useState("desc"),
+    [department,setDepartment]=useState("all"),
+    [person,setPerson]=useState("all"),
     [err, setErr] = useState(""),
     [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false),
@@ -117,13 +121,7 @@ export default function Admin({ employee, onLogout }) {
   function field(k, v) {
     setForm((x) => ({ ...x, [k]: v }));
   }
-  const rows = requests
-    .filter((r) => filter === "all" || r.status === filter)
-    .sort((a, b) =>
-      order === "desc"
-        ? b.created_at.localeCompare(a.created_at) || b.id - a.id
-        : a.created_at.localeCompare(b.created_at) || a.id - b.id,
-    );
+  const rows=filterReviewRequests(requests,{status:filter,department,person,order});
   return (
     <div dir="rtl" className={S.workspace}>
       <AdminSidebar
@@ -176,10 +174,7 @@ export default function Admin({ employee, onLogout }) {
                   </option>
                 ))}
               </select>
-              <select value={order} onChange={(e) => setOrder(e.target.value)}>
-                <option value="desc">جدیدترین</option>
-                <option value="asc">قدیمی‌ترین</option>
-              </select>
+              <ReviewerFilters rows={requests} department={department} person={person} order={order} onDepartmentChange={setDepartment} onPersonChange={setPerson} onOrderChange={setOrder}/>
               <Link to="/Home/leave-request">ثبت درخواست شخصی</Link>
               <button type="button" onClick={()=>setTab("attendance")}>درخواست‌های فراموشی تردد و مأموریت</button>
             </div>
@@ -201,6 +196,7 @@ export default function Admin({ employee, onLogout }) {
                   </tr>
                 </thead>
                 <tbody>
+                  {!rows.length&&<tr><td colSpan={7}>درخواستی مطابق فیلترها یافت نشد.</td></tr>}
                   {rows.map((r) => (
                     <tr key={r.id}>
                       <td>{r.employee_name}</td>

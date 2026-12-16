@@ -14,6 +14,10 @@ test('approval, rejection, permissions and atomic missing punch insertion',()=>{
  const api=attendanceRequests(db),a={id:1,kind:'employee',name:'Test Employee',department_id:1},h={id:2,kind:'head'},hr={id:3,kind:'hr_client'},other={id:4,kind:'employee'};
  const b={kind:'forgotten',date:'2020-12-13',punch_type:'both',starttime:'10:00',endtime:'18:00',reason:'Forgot'};
  const q=api.submit(a,b);
+ assert.equal(api.list(hr,true)[0].department,"IT");
+ assert.equal(api.list(h,true)[0].department,"IT");
+ assert.equal(api.list(other,true).length,0);
+ assert.equal(api.detail(a,q.id).department,"IT");
  assert.throws(()=>api.detail(other,q.id));
  assert.throws(()=>api.decide(hr,q.id,{decision:'approve'}));
  assert.equal(api.decide(h,q.id,{decision:'approve'}).status,'pending_hr');

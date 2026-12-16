@@ -41,7 +41,7 @@ export function attendanceRequests(db) {
       throw e;
     }
   };
-  const get = (id) => one("SELECT * FROM attendance_requests WHERE id=?", id);
+  const get = (id) => one("SELECT q.*,d.name AS department FROM attendance_requests q JOIN departments d ON d.id=q.department_id WHERE q.id=?", id);
   const visible = (a, q) =>
     q && (q.user_id === a.id || q.head_user_id === a.id || hr(a));
   const punches = (q) =>
@@ -248,9 +248,10 @@ export function attendanceRequests(db) {
         "SELECT * FROM attendance_requests WHERE user_id=? ORDER BY id DESC",
         a.id,
       ).map(q=>decorateRequest(db,"attendance",q));
-    if (hr(a)) return all("SELECT * FROM attendance_requests ORDER BY id DESC").map(q=>decorateRequest(db,"attendance",q));
+    const reviewSql="SELECT q.*,d.name AS department FROM attendance_requests q JOIN departments d ON d.id=q.department_id";
+    if (hr(a)) return all(reviewSql+" ORDER BY q.date DESC,q.id DESC").map(q=>decorateRequest(db,"attendance",q));
     return all(
-      "SELECT * FROM attendance_requests WHERE head_user_id=? ORDER BY id DESC",
+      reviewSql+" WHERE q.head_user_id=? ORDER BY q.date DESC,q.id DESC",
       a.id,
     ).map(q=>decorateRequest(db,"attendance",q));
   }

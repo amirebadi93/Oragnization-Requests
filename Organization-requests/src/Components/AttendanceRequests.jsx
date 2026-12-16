@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, statuses } from "../api";
+import ReviewerFilters from "./ReviewerFilters";
+import {filterReviewRequests} from "../reviewFilters";
 import { formatJalali, jalaliToISO } from "../jalali";
 import JalaliDateInput from "./JalaliDateInput";
 import TimePicker from "./TimePicker";
@@ -21,7 +23,10 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
     [detail, setDetail] = useState(null),
     [note, setNote] = useState(""),
     [extension, setExtension] = useState(""),
-    [filter, setFilter] = useState("all");
+    [filter, setFilter] = useState("all"),
+    [department,setDepartment]=useState("all"),
+    [person,setPerson]=useState("all"),
+    [order,setOrder]=useState("desc");
   const formRef=useRef(null);
   const validation=useRequestValidation(formRef);
   const [print,setPrint]=useState(null);
@@ -132,6 +137,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
       detail.user_id !== employee.id) ||
       (detail.status === "pending_hr" && hr));
   const btn = S.primarybutton;
+  const visibleRows=filterReviewRequests(rows,{status:filter,department:review?department:"all",person:review?person:"all",order});
   return (
     <section dir="rtl" className={review ? A.card : S.page}>
       <h1>
@@ -248,36 +254,35 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
       )}
       <div className={review ? A.card : S.card}>
         <h2>{review ? "فهرست درخواست‌ها" : "درخواست‌های من"}</h2>
-        <label>
-          وضعیت{" "}
+        <div className={review?A.actions:S.actions}>
           <select
-            className={S.attendanceSelect}
+            aria-label="وضعیت درخواست"
+            className={review?undefined:S.attendanceSelect}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           >
-            <option value="all">همه</option>
+            <option value="all">همه وضعیت‌ها</option>
             {Object.entries(statuses).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
+              <option key={k} value={k}>{v}</option>
             ))}
           </select>
-        </label>
+          {review&&<ReviewerFilters rows={rows} department={department} person={person} order={order} onDepartmentChange={setDepartment} onPersonChange={setPerson} onOrderChange={setOrder}/>}
+        </div>
         <div className={S.tablewrap}>
           <table className={S.table}>
             <thead>
               <tr>
-                {["نام", "نوع", "تاریخ", "ساعت", "وضعیت", "عملیات"].map((v) => (
+                {["نام", ...(review?["واحد"]:[]), "نوع", "تاریخ", "ساعت", "وضعیت", "عملیات"].map((v) => (
                   <th key={v}>{v}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows
-                .filter((r) => filter === "all" || r.status === filter)
-                .map((r) => (
+              {!visibleRows.length&&<tr><td colSpan={review?7:6}>درخواستی مطابق فیلترها یافت نشد.</td></tr>}
+              {visibleRows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.employee_name}</td>
+                    {review&&<td>{r.department||"—"}</td>}
                     <td>{titles[r.kind]}</td>
                     <td>{formatJalali(r.date)}</td>
                     <td>
@@ -327,6 +332,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
             {[
               ["نام و نام خانوادگی", detail.employee_name],
               ["سمت", detail.employee_position],
+              ["واحد", detail.department||"—"],
               ["تاریخ", formatJalali(detail.date)],
               [
                 "نوع درخواست",
