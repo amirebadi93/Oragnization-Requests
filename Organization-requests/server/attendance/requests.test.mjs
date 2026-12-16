@@ -62,3 +62,41 @@ test("head auto-forwards and HR manager auto-finalizes attendance atomically",()
  const approved=api.decide(hr,c.id,{decision:"approve"});assert.equal(approved.status,"approved");assert.deepEqual(approved.actions.map(x=>x.stage),["head","hr"]);
  }finally{db.close()}
 });
+
+test("pending forgotten requests conflict only for overlapping punch types on the same employee and date",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
+  db.exec("INSERT INTO departments(id,name) VALUES(1,'IT')");
+  const add=db.prepare("INSERT INTO users(id,punch_id,first_name,last_name,email,username,password_hash,department_id,role_id) VALUES(?,?,?,?,?,?,?,1,(SELECT id FROM roles WHERE kind=?))");
+  for(const [id,kind] of [[1,"employee"],[2,"head"],[3,"hr_client"],[4,"employee"]])add.run(id,String(id),"Test",kind,id+"@example.invalid","u"+id,"unused",kind);
+  db.exec("UPDATE departments SET head_user_id=2 WHERE id=1");
+  const api=attendanceRequests(db),a={id:1,kind:"employee",department_id:1,name:"Employee"},h={id:2,kind:"head"},hr={id:3,kind:"hr_client"},other={id:4,kind:"employee",department_id:1,name:"Other"};
+  const request=(type,date="2020-12-13")=>({kind:"forgotten",date,punch_type:type,starttime:"10:00",endtime:"18:00",reason:"Forgot"});
+  const conflict=fn=>assert.throws(fn,e=>e.status===409);
+  const entry=api.submit(a,request("entry"));
+  conflict(()=>api.submit(a,{...request("entry"),starttime:"10:05"}));
+  conflict(()=>api.submit(a,request("both")));
+  api.decide(h,entry.id,{decision:"approve"});
+  conflict(()=>api.submit(a,request("entry")));
+  const exit=api.submit(a,request("exit"));
+  assert.equal(exit.status,"pending_head");
+  conflict(()=>api.submit(a,request("exit")));
+  conflict(()=>api.submit(a,request("both")));
+  assert.equal(api.submit(other,request("entry")).status,"pending_head");
+  const next=api.submit(a,request("exit","2020-12-14"));
+  assert.equal(api.submit(a,request("entry","2020-12-14")).status,"pending_head");
+  assert.equal(next.status,"pending_head");
+  api.submit(a,request("both","2020-12-15"));
+  for(const type of ["entry","exit","both"])conflict(()=>api.submit(a,request(type,"2020-12-15")));
+  const mission={kind:"mission",date:"2020-12-13",starttime:"12:00",endtime:"13:00",location:"Office",reason:"Duty"};
+  api.submit(a,mission);conflict(()=>api.submit(a,mission));
+  api.decide(h,exit.id,{decision:"approve"});
+  api.decide(hr,exit.id,{decision:"approve"});
+  api.decide(hr,entry.id,{decision:"approve"});
+  assert.deepEqual(db.prepare("SELECT direction,occurred_at FROM attendance_events WHERE user_id=1 ORDER BY occurred_at").all().map(r=>[r.direction,r.occurred_at]),[["entry","2020-12-13 10:00:00"],["exit","2020-12-13 18:00:00"]]);
+  const rejected=api.submit(a,request("entry","2020-12-16"));
+  api.decide(h,rejected.id,{decision:"reject",note:"Retry"});
+  assert.equal(api.submit(a,request("entry","2020-12-16")).status,"pending_head");
+ }finally{db.close()}
+});

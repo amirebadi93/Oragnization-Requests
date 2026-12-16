@@ -76,13 +76,15 @@ export function attendanceRequests(db) {
       const route = submissionRoute(db,a);
       if (
         one(
-          "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind=? AND status IN ('pending_head','pending_hr')",
+          "SELECT id FROM attendance_requests WHERE user_id=? AND date=? AND kind=? AND status IN ('pending_head','pending_hr') AND (kind<>'forgotten' OR punch_type=? OR punch_type='both' OR ?='both')",
           a.id,
           d,
           kind,
+          type,
+          type,
         )
       )
-        fail(409, "درخواست مشابه در انتظار بررسی است");
+        fail(409, kind === "forgotten" ? "برای این تاریخ و نوع تردد، درخواست دیگری در انتظار بررسی است" : "درخواست مشابه در انتظار بررسی است");
       const id = run(
         "INSERT INTO attendance_requests(user_id,department_id,head_user_id,employee_name,employee_position,kind,date,punch_type,starttime,endtime,location,reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
         a.id,
