@@ -12,14 +12,15 @@ export const formatMinutes = (m) => {
   );
 };
 export const leaveKinds = {
-  accrual: "سهمیه ماهانه",
+  accrual: "سهمیه ماهانه (سابق)",
+  reset: "بازنشانی سهمیه ماهانه",
   carryover: "سقف انتقال سالانه",
   deduction: "مرخصی تایید شده",
   adjustment: "اصلاح منابع انسانی",
   opening: "مانده اولیه",
 };
 export const historyRows = (data) => [
-  ...data.transactions,
+  ...data.transactions.map(t=>t.event_key?.startsWith("reset:")?{...t,kind:"reset"}:t),
   {
     effective_date: data.effective_date,
     kind: "opening",

@@ -14,6 +14,7 @@ export default function LeaveBalance() {
   return (
     <section className={Styles.page}>
       <h1>مانده مرخصی استحقاقی</h1>
+      <p className={Styles.notice}>سهمیه در ابتدای هر ماه شمسی به ۲۰ ساعت بازنشانی می‌شود. مانده و افزایش سهمیه ماه قبل منتقل نمی‌شود.</p>
       {err && <p role="alert">{err}</p>}
       {!data && !err && <p>در حال دریافت اطلاعات...</p>}
       {data && !data.configured && (

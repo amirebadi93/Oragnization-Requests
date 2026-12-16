@@ -1,6 +1,5 @@
 import { jalaliToISO } from "../src/jalali.js";
-export const MONTHLY = 1200,
-  CARRY = 4320;
+export const MONTHLY = 1200;
 const dayMs = 86400000;
 const persian = new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn", {
   year: "numeric",
@@ -99,45 +98,49 @@ export function ledger(db) {
       actor,
       note,
     );
+  // Policy cutover is persistent: historical transactions remain untouched.
+  // Initialize on first deployment, then reset only at subsequent month boundaries.
+  function initializePolicy(effective = today()) {
+    run("INSERT OR IGNORE INTO leave_policy(id,effective_date) VALUES(1,?)",effective);
+    return one("SELECT effective_date FROM leave_policy WHERE id=1").effective_date;
+  }
+  function initialize(id, actor, effective = today()) {
+    const u = one("SELECT id FROM users WHERE id=? AND active=1 AND punch_id<>'SYSTEM-ADMIN'",id);
+    if(!u) return false;
+    const result = run("INSERT OR IGNORE INTO leave_accounts(user_id,effective_date,opening_minutes,actor_id) VALUES(?,?,?,?)",id,effective,MONTHLY,actor);
+    if(result.changes)run("INSERT INTO audit_log(actor_id,action,target) VALUES(?,?,?)",actor,"leave.default.initialize",String(id));
+    return Boolean(result.changes);
+  }
+  function initializeMissing(actor, effective = today()) {
+    initializePolicy(effective);
+    for(const u of all("SELECT u.id FROM users u LEFT JOIN leave_accounts l ON l.user_id=u.id WHERE u.active=1 AND u.punch_id<>'SYSTEM-ADMIN' AND l.user_id IS NULL"))
+      initialize(u.id,actor,effective);
+  }
   function accrue(id, until = today()) {
     const a = account(id);
     if (!a) return;
-    let [y, m] = parts(a.effective_date);
-    const [ey, em] = parts(until);
-    for (; y < ey || (y === ey && m <= em); m++) {
-      if (m === 13) {
-        m = 1;
-        y++;
-        if (y > ey || (y === ey && m > em)) break;
-      }
-      const d = jalaliToISO(y + "/" + m + "/1");
-      if (d <= a.effective_date || d > until) continue;
-      if (
-        m === 1 &&
-        !one(
-          "SELECT id FROM leave_transactions WHERE event_key=?",
-          "carry:" + id + ":" + y,
-        )
-      ) {
-        const prev = balanceBefore(id, d);
-        add(
-          id,
-          d,
-          "carryover",
-          -Math.max(0, prev - CARRY),
-          "carry:" + id + ":" + y,
-        );
-      }
-      add(id, d, "accrual", MONTHLY, "month:" + id + ":" + y + ":" + m);
+    const cutoff=initializePolicy();
+    const start=a.effective_date>cutoff?a.effective_date:cutoff;
+    let [y,m]=parts(start);
+    const [ey,em]=parts(until);
+    for(;y<ey||(y===ey&&m<=em);m++){
+      if(m===13){m=1;y++;if(y>ey||(y===ey&&m>em))break;}
+      const d=jalaliToISO(y+"/"+m+"/1");
+      if(d<=start||d>until)continue;
+      const key="reset:"+id+":"+y+":"+m;
+      if(one("SELECT id FROM leave_transactions WHERE event_key=?",key))continue;
+      // Use a signed adjustment in the existing accrual kind, not a destructive update.
+      const delta=MONTHLY-balanceBefore(id,d);
+      add(id,d,"accrual",delta,key,null,null,"بازنشانی سهمیه ماهانه به ۲۰ ساعت");
     }
   }
-  function summary(id) {
+  function summary(id, until = today()) {
     const a = account(id);
     if (!a) return { configured: false, monthly_minutes: MONTHLY };
-    accrue(id);
+    accrue(id, until);
     const transactions = all(
-      "SELECT effective_date,kind,minutes,note,request_id FROM leave_transactions WHERE user_id=? ORDER BY effective_date DESC,id DESC",
-      id,
+      "SELECT effective_date,kind,minutes,note,request_id,event_key FROM leave_transactions WHERE user_id=? AND effective_date<=? ORDER BY effective_date DESC,id DESC",
+      id, until,
     );
     return {
       configured: true,
@@ -174,5 +177,5 @@ export function ledger(db) {
       "تایید نهایی مرخصی",
     );
   }
-  return { account, summary, accrue, add, deduct };
+  return { account, summary, accrue, add, deduct, initialize, initializeMissing, initializePolicy };
 }

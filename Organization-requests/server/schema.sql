@@ -47,3 +47,5 @@ CREATE TABLE IF NOT EXISTS employment_periods(user_id INTEGER PRIMARY KEY REFERE
 CREATE TABLE IF NOT EXISTS attendance_coverage(date TEXT PRIMARY KEY,imported_at TEXT NOT NULL,verified INTEGER NOT NULL DEFAULT 0 CHECK(verified IN(0,1)),note TEXT,actor_id INTEGER REFERENCES users(id),verified_at TEXT,snapshot_hash TEXT NOT NULL DEFAULT '',snapshot_complete INTEGER NOT NULL DEFAULT 1 CHECK(snapshot_complete IN(0,1)),stale_count INTEGER NOT NULL DEFAULT 0 CHECK(stale_count>=0));
 
 CREATE TABLE IF NOT EXISTS leave_allocations(request_id INTEGER PRIMARY KEY REFERENCES requests(id),paid_minutes INTEGER NOT NULL CHECK(paid_minutes>=0),sick_minutes INTEGER NOT NULL CHECK(sick_minutes>=0),unpaid_minutes INTEGER NOT NULL CHECK(unpaid_minutes>=0),extra_minutes INTEGER NOT NULL CHECK(extra_minutes>=0),actor_id INTEGER NOT NULL REFERENCES users(id),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+
+CREATE TABLE IF NOT EXISTS leave_policy(id INTEGER PRIMARY KEY CHECK(id=1),effective_date TEXT NOT NULL);

@@ -102,6 +102,12 @@ if (!one("SELECT id FROM users LIMIT 1")) {
     "admin",
   );
 }
+// Preserve existing accounts; initialize missing personnel and establish the new policy once.
+tx(()=>{
+  const actor=one("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kind='admin' AND u.active=1 ORDER BY u.id LIMIT 1");
+  if(!actor)throw new Error("Active system administrator required for leave initialization");
+  leave.initializeMissing(actor.id);
+});
 const production = process.env.NODE_ENV === "production";
 if (production && !process.env.HR_ORIGIN)
   throw new Error("HR_ORIGIN required in production");
@@ -546,6 +552,7 @@ const server = http.createServer(async (req, res) => {
           r,
           passwordHash(password(b.password)),
         ).lastInsertRowid;
+        leave.initialize(Number(x),a.id);
         audit(a, "user.create", x);
         return Number(x);
       });
