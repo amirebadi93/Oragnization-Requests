@@ -1,3 +1,4 @@
+import { persianRole } from "../roleLabels";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { formatJalali, formatJalaliTimestamp } from "../jalali";
@@ -29,7 +30,7 @@ export default function AttendancePrint({request:r,onClose}) {
   const cover={clear:true};
   const fields=mission?[
     field("name",r.employee_name,431.6,107.5,69.2,cover),
-    field("position",r.employee_position,307.9,107.5,69.1,cover),
+    field("position",persianRole(r.employee_position),307.9,107.5,69.1,cover),
     field("date",formatJalali(r.date),195.3,108,30.7,{...cover,size:6.5}),
     field("start",fa(r.starttime),134.2,108,19.2,{...cover,size:6.5}),
     field("end",fa(r.endtime),73.4,108,19.3,{...cover,size:6.5}),
@@ -37,11 +38,11 @@ export default function AttendancePrint({request:r,onClose}) {
     field("requested",day(r.created_at),449.1,161,59.6,cover),
     field("note",head?.note,213.4,271.5,251.6,cover),
     field("head",head?.name,67,300.5,57.6,cover),
-    field("head-position",head?.position,389.4,300.5,115.2,cover),
+    field("head-position",persianRole(head?.position),389.4,300.5,115.2,cover),
     head?.decision==="approve"?mark("approve",136.1,237,10):head?.decision==="reject"?mark("reject",263.6,237,10):null,
   ]:[
     field("name",r.employee_name,478.7,102.7,74.4,cover),
-    field("position",r.employee_position,361.3,102.7,74.4,cover),
+    field("position",persianRole(r.employee_position),361.3,102.7,74.4,cover),
     field("date",formatJalali(r.date),196.6,102.7,47.4,cover),
     field("requested",day(r.created_at),55,143,90),
     field("entry",fa(r.starttime),458.9,217.2,54.1,cover),
@@ -50,7 +51,7 @@ export default function AttendancePrint({request:r,onClose}) {
     field("reviewed",day(head?.created_at),55,279,90),
     field("head-note",head?.note,192.2,342.5,285.1,cover),
     field("head",head?.name,310,364.5,150),
-    field("head-position",head?.position,55,365,125),
+    field("head-position",persianRole(head?.position),55,365,125),
     field("repair-reject-label",head?.decision==="reject"?"تأیید نمی‌شود ☑":"تأیید نمی‌شود □",85,319.8,90,{clear:true,size:9.5,bold:true}),
     head?.decision==="approve"?mark("approve",387.2,320,7):null,
     r.punch_type==="entry"?mark("type-entry",490.2,192,7):r.punch_type==="exit"?mark("type-exit",392.7,192,7):r.punch_type==="both"?mark("type-both",268,192,7):null,
@@ -70,7 +71,7 @@ export default function AttendancePrint({request:r,onClose}) {
         <h2>اطلاعات ثبت و بررسی الکترونیکی</h2>
         <div className={S.auditGrid}>
           <div>شماره درخواست: {fa(r.id)}</div><div>وضعیت نهایی: {statuses[r.status]||r.status}</div>
-          <div>نام و نام خانوادگی: {r.employee_name}</div><div>سمت: {r.employee_position||"—"}</div>
+          <div>نام و نام خانوادگی: {r.employee_name}</div><div>سمت: {persianRole(r.employee_position)||"—"}</div>
           <div>تاریخ: {formatJalali(r.date)}</div><div>زمان ثبت: {stamp(r.created_at)}</div>
           {!mission&&<div>نوع فراموشی: {punchNames[r.punch_type]||"—"}</div>}
           <div>ساعت درخواستی: <bdi>{fa(r.starttime)||"—"} – {fa(r.endtime)||"—"}</bdi></div>
@@ -80,7 +81,7 @@ export default function AttendancePrint({request:r,onClose}) {
         <p><b>شرح علت و توضیحات کارمند: </b>{r.reason||"—"}</p>
         {[["مدیر مستقیم",head],["منابع انسانی",hr]].map(([label,a])=><div key={label} className={S.action}>
           <strong>{label}: {a?decision(a):r.status==="rejected"?"انجام نشده":"در انتظار بررسی"}</strong>
-          {a&&<><p>{a.name} — {a.position||"—"} — {stamp(a.created_at)}{a.self_approval?" — تأیید شخصی":""}</p>{a.note&&<p>توضیحات: {a.note}</p>}</>}
+          {a&&<><p>{a.name} — {persianRole(a.position)||"—"} — {stamp(a.created_at)}{a.self_approval?" — تأیید شخصی":""}</p>{a.note&&<p>توضیحات: {a.note}</p>}</>}
         </div>)}
         <small>این اطلاعات از سوابق سامانه پرسنلی استخراج شده‌اند. محل امضا برای امضای دستی خالی است.</small>
       </section>}

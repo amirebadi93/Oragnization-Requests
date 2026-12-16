@@ -1,3 +1,4 @@
+import { persianRole } from '../roleLabels';
 import {useState} from 'react';
 import {createPortal} from 'react-dom';
 import {formatJalali,formatJalaliTimestamp} from '../jalali';
@@ -17,7 +18,7 @@ export default function LeavePrint({request:r,onClose}){
  const shift=daily?28.4:0;
  const fields=[
  text('name',r.employee_name,daily?409.5:404.7,118.3+shift,daily?97:101,true),
- text('position',r.employee_position,daily?272.2:267.4,118.3+shift,97,true),
+ text('position',persianRole(r.employee_position),daily?272.2:267.4,118.3+shift,97,true),
  text('start',daily?formatJalali(r.date):fa(r.starttime),daily?78.1:76.3,118.3+shift,daily?61.8:53,true),
  text('end',daily?formatJalali(r.enddate):fa(r.endtime),daily?445.9:451.8,133.7+shift,daily?61.8:53,true),
  text('duration',daily?fa(r.days):formatJalali(r.date),daily?381.6:369.6,133.7+shift,daily?35.4:61.8,true),
@@ -25,7 +26,7 @@ export default function LeavePrint({request:r,onClose}){
  text('replacement',r.replacement,405,210.4+(daily?28.8:0),101,true),
  text('covered',r.employee_name,242.5,210.4+(daily?28.8:0),88,true),
  text('approver',approver?.name,300,320.1+(daily?28.8:0),175),
- text('approverposition',approver?.position,75,320.6+(daily?28.8:0),126),
+ text('approverposition',persianRole(approver?.position),75,320.6+(daily?28.8:0),126),
  check('approved',daily?357.8:357.4,daily?306.1:277.3)
  ];
  if(r.paid_minutes!=null){fields.push(text('allocation','تفکیک کل درخواست (دقیقه): استحقاقی '+fa(r.paid_minutes)+'، استعلاجی '+fa(r.sick_minutes)+'، بدون حقوق '+fa(r.unpaid_minutes)+'، افزایش سهمیه '+fa(r.extra_minutes),50,760,495,true));}
