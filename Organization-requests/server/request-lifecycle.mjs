@@ -1,3 +1,4 @@
+import {currentLeaveEvidence} from "./attendance/leave-evidence.mjs";
 const tables={leave:["requests","request_actions"],attendance:["attendance_requests","attendance_request_actions"]};
 const tableFor=k=>{if(!Object.hasOwn(tables,k))throw Error("Invalid request category");return tables[k];};
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
@@ -7,7 +8,7 @@ export function decorateRequest(db,k,q){
  const x=latest(db,k,q.id);
  const usage=k==="leave"?db.prepare("SELECT requested_minutes,present_minutes,used_minutes,paid_minutes,sick_minutes,unpaid_minutes,extra_minutes,refund_minutes,grant_reversed_minutes,reconciled_at,evidence_json FROM leave_usage WHERE request_id=?").get(q.id):null;
  const overlap=k==="leave"?db.prepare("SELECT minutes,intervals_json FROM leave_overlap WHERE request_id=?").get(q.id):null;
- if(usage){usage.overlap_minutes=overlap?.minutes??0;usage.present_minutes-=usage.overlap_minutes;usage.attendance_verified=JSON.parse(usage.evidence_json).every(e=>e.attendance_verified!==false);delete usage.evidence_json;}
+ if(usage){usage.overlap_minutes=overlap?.minutes??0;usage.present_minutes-=usage.overlap_minutes;usage.attendance_verified=currentLeaveEvidence(db,q.user_id??db.prepare("SELECT user_id FROM requests WHERE id=?").get(q.id)?.user_id,JSON.parse(usage.evidence_json));delete usage.evidence_json;}
  return {...q,...(k==="leave"?{usage:usage??null,overlap_intervals:overlap?JSON.parse(overlap.intervals_json):null}:{}),revision:x?.revision??0,status:q.status==="rejected"&&["withdrawn","revoked"].includes(x?.action)?x.action:q.status,change_note:x?.action==="edited"?"درخواست قبل از تایید ویرایش شده است":x?.note??null,changed_at:x?.created_at??null};
 }
 export function checkRevision(db,k,id,expected=0){

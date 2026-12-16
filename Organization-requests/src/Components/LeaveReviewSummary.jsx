@@ -28,7 +28,7 @@ export default function LeaveReviewSummary({ request: r }) {
       </div>
       <div className={S.usageBreakdown}><span>استحقاقی: <bdi>{duration(usage.paid_minutes)}</bdi></span><span>استعلاجی: <bdi>{duration(usage.sick_minutes)}</bdi></span><span>بدون حقوق: <bdi>{duration(usage.unpaid_minutes)}</bdi></span>{usage.extra_minutes>0&&<span>افزایش سهمیه مصرف‌شده: <bdi>{duration(usage.extra_minutes)}</bdi></span>}</div>
       {usage.overlap_minutes>0&&<p className={S.explanation}>مدت هم‌پوشان حذف‌شده از مصرف: <bdi>{duration(usage.overlap_minutes)}</bdi> — این مدت در درخواست تأییدشده قبلی لحاظ شده است.</p>}
-      <p className={S.explanation}>مدت و سوابق درخواست اصلی تغییر نکرده است. زمان حضور و هم‌پوشانی از مصرف کسر می‌شود.{!usage.attendance_verified&&" کارکرد حضور هنوز قطعی نیست."}</p>
+      <p className={S.explanation}>مدت و سوابق درخواست اصلی تغییر نکرده است. زمان حضور و هم‌پوشانی از مصرف کسر می‌شود.{!usage.attendance_verified&&" داده‌های حضور فعلی قطعی نیستند؛ مبالغ بر اساس آخرین تطبیق معتبر یا اصلاح هم‌پوشانی نمایش داده شده‌اند."}</p>
     </section>}
     {r.paid_minutes != null && <section className={S.section} aria-label="تفکیک نهایی مرخصی">
       <div className={S.heading}><h3>{r.status==="revoked"?"تفکیک پیش از لغو خودکار":adjusted?"تفکیک اولیه در زمان تأیید":"تفکیک نهایی مرخصی"}</h3><span>{r.status==="revoked"?"مدت قبل از لغو:":"مدت تأیید شده:"} <bdi>{duration(total)}</bdi></span></div>

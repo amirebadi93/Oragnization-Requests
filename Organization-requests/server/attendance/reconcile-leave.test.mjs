@@ -6,6 +6,7 @@ import {ledger,today} from "../leave.mjs";
 import {finalizeLeave} from "../approval.mjs";
 import {decorateRequest} from "../request-lifecycle.mjs";
 import {reconcileApprovedLeaves,actualAllocation} from "./reconcile-leave.mjs";
+import {importRows} from "./import.mjs";
 test("verified full device presence revokes unused approved leave once and reverses only actual debit and grant",()=>{
  const db=new DatabaseSync(":memory:");
  try{
@@ -72,4 +73,39 @@ test("actual absence retains ordinary paid allocation before approved excess",()
  assert.deepEqual(actualAllocation({paid_minutes:300,sick_minutes:0,unpaid_minutes:180,extra_minutes:0},120),{paid_minutes:120,sick_minutes:0,unpaid_minutes:0,extra_minutes:0});
  assert.deepEqual(actualAllocation({paid_minutes:480,sick_minutes:0,unpaid_minutes:0,extra_minutes:180},360),{paid_minutes:360,sick_minutes:0,unpaid_minutes:0,extra_minutes:60});
  assert.deepEqual(actualAllocation({paid_minutes:0,sick_minutes:0,unpaid_minutes:480,extra_minutes:0},0),{paid_minutes:0,sick_minutes:0,unpaid_minutes:0,extra_minutes:0});
+});
+
+test("previously verified absence becomes provisional when a later import has only one punch",()=>{
+ const db=new DatabaseSync(":memory:");
+ try{
+  db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
+  db.exec("INSERT INTO departments(id,name) VALUES(1,'IT')");
+  const add=db.prepare("INSERT INTO users(id,punch_id,first_name,last_name,email,username,password_hash,department_id,role_id) VALUES(?,?,?,?,?,?,?,1,(SELECT id FROM roles WHERE kind=?))");
+  for(const [id,kind] of [[1,"employee"],[2,"hr_manager"]])add.run(id,String(id),"Test",kind,id+"@test.invalid","u"+id,"unused",kind);
+  db.exec("UPDATE departments SET head_user_id=2 WHERE id=1");
+  const l=ledger(db);l.initialize(1,2,today());
+  db.exec("INSERT INTO requests(id,user_id,department_id,head_user_id,employee_name,type,date,enddate,starttime,endtime,leavetype,replacement,status) VALUES(1,1,1,2,'Employee','hourly','2020-12-13','2020-12-13','10:00','14:00','استحقاقی','Test','approved');INSERT INTO request_leave_cost VALUES(1,240,1)");
+  const get=()=>db.prepare("SELECT * FROM requests WHERE id=1").get();
+  const usage=()=>decorateRequest(db,"leave",get()).usage;
+  finalizeLeave(db,get(),{id:2,kind:"hr_manager"},l);
+  const snapshot={start:"2020-12-13",end:"2020-12-14"};
+  const raw=t=>({BadgeNumber:"1",CheckTime:"2020-12-13 "+t+":00",CheckType:0,MachineNumber:99,VerifyMode:0,Invalid:0,OriginalCheckType:null,Source:null});
+  importRows(db,[],snapshot);
+  assert.equal(usage().attendance_verified,true);assert.equal(usage().used_minutes,240);
+  const before=l.summary(1);
+  importRows(db,[raw("10:00")],snapshot);
+  assert.equal(usage().attendance_verified,false);
+  assert.equal(usage().used_minutes,240);assert.equal(usage().refund_minutes,0);
+  assert.equal(l.summary(1).balance_minutes,before.balance_minutes);
+  assert.equal(l.summary(1).transactions.length,before.transactions.length);
+  assert.equal(decorateRequest(db,"leave",{...get(),user_id:undefined}).usage.attendance_verified,false);
+  importRows(db,[raw("10:00"),raw("18:00")],snapshot);
+  assert.equal(usage().attendance_verified,true);
+  assert.equal(usage().used_minutes,0);
+  assert.equal(decorateRequest(db,"leave",get()).status,"revoked");
+  assert.equal(l.summary(1).balance_minutes,before.balance_minutes+240);
+  const after=l.summary(1);
+  importRows(db,[raw("10:00"),raw("18:00")],snapshot);
+  assert.equal(l.summary(1).transactions.length,after.transactions.length);
+ }finally{db.close()}
 });

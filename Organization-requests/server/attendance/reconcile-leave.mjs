@@ -1,13 +1,9 @@
 import {ledger,cost,today} from "../leave.mjs";
-import {calculateDay} from "./calculate.mjs";
+import {verifiedDayPresence} from "./leave-evidence.mjs";
 import {recordChange} from "../request-lifecycle.mjs";
 import {overlapPlan,leaveIntervals,subtractIntervals,intersectIntervals,intervalMinutes} from "../leave-overlap.mjs";
 const next=d=>new Date(Date.parse(d)+86400000).toISOString().slice(0,10);
 const minute=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
-function validEvent(row){
- try{const flag=JSON.parse(row.raw_status||"{}").Invalid;return {...row,invalid:flag!=null&&flag!==0};}
- catch{return {...row,invalid:true};}
-}
 // Existing HR policy allocates available ordinary paid time first, then the
 // approved excess category (special grant, sick or unpaid). Apply that same
 // priority to actual absence without inventing new entitlement or changing type.
@@ -41,13 +37,9 @@ export function reconcileApprovedLeaves(db,asOf=today()){
    if(!original.length)continue;
    days++;
    const remaining=subtractIntervals(original,exclusions[d]||[]);
-   const snapshot=one("SELECT verified,snapshot_complete,stale_count,snapshot_hash FROM attendance_coverage WHERE date=?",d);
-   if(!complete||!snapshot?.verified||!snapshot.snapshot_complete||snapshot.stale_count!==0){complete=false;break;}
-   const events=all("SELECT occurred_at,direction,source,raw_status FROM attendance_events WHERE user_id=? AND occurred_at>=? AND occurred_at<?",q.user_id,d+" 00:00:00",next(d)+" 00:00:00").map(validEvent);
-   const device=events.filter(e=>e.source==="A5");
-   const p=calculateDay({date:d,events:device});
-   const reported=calculateDay({date:d,events});
-   if(p.incomplete||reported.incomplete||(device.length&&!p.punchCount)||p.entry!==reported.entry||p.exit!==reported.exit){complete=false;break;}
+   const current=complete?verifiedDayPresence(db,q.user_id,d):null;
+   if(!current){complete=false;break;}
+   const {p,snapshot}=current;
    const overlap=p.punchCount>=2&&p.entry&&p.exit?intervalMinutes(intersectIntervals(remaining,[[minute(p.entry),minute(p.exit)]])):0;
    present+=overlap;
    originalPresent+=p.punchCount>=2&&p.entry&&p.exit?intervalMinutes(intersectIntervals(original,[[minute(p.entry),minute(p.exit)]])):0;
