@@ -38,23 +38,23 @@ export default function LeaveBalance() {
           </div>
           <div className={Styles.card}>
             <h2>گردش مرخصی</h2>
-            <div className={Styles.tablewrap}>
-              <table className={Styles.table}>
-                <thead>
-                  <tr>
-                    <th>تاریخ</th>
-                    <th>نوع</th>
-                    <th>مقدار</th>
-                    <th>توضیح</th>
+            <div className={Styles.tablewrap} data-scroll-table="" tabIndex={0} role="region" aria-label="جدول اطلاعات">
+              <table data-record-table="" role="table" className={Styles.table}>
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader">تاریخ</th>
+                    <th role="columnheader">نوع</th>
+                    <th role="columnheader">مقدار</th>
+                    <th role="columnheader">توضیح</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {historyRows(data).map((t, i) => (
-                    <tr key={i}>
-                      <td>{formatJalali(t.effective_date)}</td>
-                      <td>{leaveKinds[t.kind]}</td>
-                      <td>{formatMinutes(t.minutes)}</td>
-                      <td>{t.note}</td>
+                    <tr role="row" key={i}>
+                      <td role="cell" data-label="تاریخ"><div className="record-value">{formatJalali(t.effective_date)}</div></td>
+                      <td role="cell" data-label="نوع"><div className="record-value">{leaveKinds[t.kind]}</div></td>
+                      <td role="cell" data-label="مقدار"><div className="record-value">{formatMinutes(t.minutes)}</div></td>
+                      <td role="cell" data-label="توضیح"><div className="record-value">{t.note}</div></td>
                     </tr>
                   ))}
                 </tbody>

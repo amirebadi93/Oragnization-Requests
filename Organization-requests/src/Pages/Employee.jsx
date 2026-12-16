@@ -11,6 +11,7 @@ import LeaveBalance from "./LeaveBalance";
 import AttendanceDashboard from "./AttendanceDashboard";
 import Profile from "./Profile";
 import { api } from "../api";
+import useMobileMenu from "../Components/useMobileMenu";
 function RequestPage({employee,onAdd,onSaved}) {
   const [params]=useSearchParams();
   const type=params.get("type");
@@ -27,6 +28,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
     [requests, setRequests] = useState([]),
     [err, setErr] = useState("");
   const location=useLocation();
+  useMobileMenu(menuopen,setMenuopen,"employeesidebar");
   useEffect(() => {
     let alive=true;
     Promise.all([api("/requests"),api("/attendance/requests")])
@@ -48,6 +50,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
         onLogout={onLogout}
         canManage={employee.kind !== "employee"}
       />
+      {menuopen&&<button type="button" className={Styles.mobileBackdrop} aria-label="بستن منو" onClick={()=>setMenuopen(false)}/>}
       <main className={Styles.employeemain}>
         <Header
           open={menuopen}

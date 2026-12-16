@@ -1,4 +1,5 @@
 import SuccessToast from "../Components/SuccessToast";
+import useMobileMenu from "../Components/useMobileMenu";
 import ReviewerFilters from "../Components/ReviewerFilters";
 import {filterReviewRequests,reviewType,reviewKey,reviewPath,reviewPrintable,reviewTypes} from "../reviewFilters";
 import LeavePrint from "../Components/LeavePrint";
@@ -65,6 +66,7 @@ export default function Admin({ employee, onLogout }) {
     [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false),
     [print, setPrint] = useState(null);
+  useMobileMenu(menuOpen,setMenuOpen,"adminsidebar");
   const loadVersion = useRef(0);
   const load = useCallback(async () => {
     const version = ++loadVersion.current;
@@ -158,6 +160,7 @@ export default function Admin({ employee, onLogout }) {
               type="button"
               className={S.menuToggle}
               aria-expanded={menuOpen}
+              aria-controls="adminsidebar"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="باز کردن منو"
             >
@@ -201,10 +204,10 @@ export default function Admin({ employee, onLogout }) {
               <ReviewerFilters rows={requests} department={department} person={person} order={order} onDepartmentChange={setDepartment} onPersonChange={setPerson} onOrderChange={setOrder}/>
               <Link to="/Home/leave-request">ثبت درخواست شخصی</Link>
             </div>
-            <div className={S.table}>
-              <table>
-                <thead>
-                  <tr>
+            <div className={S.table} data-scroll-table="" tabIndex={0} role="region" aria-label="جدول اطلاعات">
+              <table data-record-table="" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
                     {[
                       "نام",
                       "واحد",
@@ -214,29 +217,29 @@ export default function Admin({ employee, onLogout }) {
                       "وضعیت",
                       "عملیات",
                     ].map((x) => (
-                      <th key={x}>{x}</th>
+                      <th role="columnheader" key={x}>{x}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody>
-                  {!rows.length&&<tr><td colSpan={7}>درخواستی مطابق فیلترها یافت نشد.</td></tr>}
+                <tbody role="rowgroup">
+                  {!rows.length&&<tr role="row"><td colSpan={7}>درخواستی مطابق فیلترها یافت نشد.</td></tr>}
                   {rows.map((r) => (
-                    <tr key={reviewKey(r)}>
-                      <td>{r.employee_name}</td>
-                      <td>{r.department}</td>
-                      <td>
+                    <tr role="row" key={reviewKey(r)}>
+                      <td role="cell" data-label="نام"><div className="record-value">{r.employee_name}</div></td>
+                      <td role="cell" data-label="واحد"><div className="record-value">{r.department}</div></td>
+                      <td role="cell" data-label="نوع درخواست"><div className="record-value">
                         {reviewTypes[reviewType(r)]}
                         <small className={S.secondary}>{r.kind==="forgotten"?({entry:"ورود",exit:"خروج",both:"ورود و خروج"}[r.punch_type]||"—"):!r.kind?r.leavetype:null}</small>
-                      </td>
-                      <td>
+                      </div></td>
+                      <td role="cell" data-label="مدت / ساعت"><div className="record-value">
                         {!r.kind&&r.type==="daily"&&<div>{r.days} روز کاری</div>}
                         {r.starttime||r.endtime?<bdi>{r.starttime||"—"} / {r.endtime||"—"}</bdi>:null}
                         {!r.kind&&r.leave_minutes!=null&&<div>{r.leave_minutes/60} ساعت</div>}
                         {r.kind==="mission"&&r.approved_endtime&&r.approved_endtime!==r.endtime&&<small className={S.secondary}>پایان تأییدشده: {r.approved_endtime}</small>}
-                      </td>
-                      <td>{formatJalali(r.date)}{r.enddate&&r.enddate!==r.date?" تا "+formatJalali(r.enddate):""}</td>
-                      <td>{statuses[r.status]||r.status}</td>
-                      <td>
+                      </div></td>
+                      <td role="cell" data-label="تاریخ درخواست"><div className="record-value">{formatJalali(r.date)}{r.enddate&&r.enddate!==r.date?" تا "+formatJalali(r.enddate):""}</div></td>
+                      <td role="cell" data-label="وضعیت"><div className="record-value">{statuses[r.status]||r.status}</div></td>
+                      <td role="cell" data-label="عملیات" data-action-cell="">
                         <button type="button" disabled={busy} onClick={()=>openRequest(r)}>مشاهده جزئیات</button>
                         {reviewPrintable(r,hr)&&<button type="button" disabled={busy} onClick={()=>openRequest(r,true)}>چاپ</button>}
                       </td>
@@ -341,10 +344,10 @@ export default function Admin({ employee, onLogout }) {
                 </button>
               )}
             </form>
-            <div className={S.table}>
-              <table>
-                <thead>
-                  <tr>
+            <div className={S.table} data-scroll-table="" tabIndex={0} role="region" aria-label="جدول اطلاعات">
+              <table data-record-table="" role="table">
+                <thead role="rowgroup">
+                  <tr role="row">
                     {[
                       "شناسه تردد",
                       "نام",
@@ -354,20 +357,20 @@ export default function Admin({ employee, onLogout }) {
                       "وضعیت",
                       "عملیات",
                     ].map((x) => (
-                      <th key={x}>{x}</th>
+                      <th role="columnheader" key={x}>{x}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {users.map((u) => (
-                    <tr key={u.id}>
-                      <td>{u.punch_id}</td>
-                      <td>{u.name}</td>
-                      <td>{u.username}</td>
-                      <td>{u.department}</td>
-                      <td>{roleLabel(u.role, u.kind)}</td>
-                      <td><span className={u.active && !u.login_blocked ? S.accessActive : S.accessInactive}>{!u.active ? "غیرفعال" : u.login_blocked ? "ورود مسدود" : "فعال"}</span></td>
-                      <td>
+                    <tr role="row" key={u.id}>
+                      <td role="cell" data-label="شناسه تردد"><div className="record-value">{u.punch_id}</div></td>
+                      <td role="cell" data-label="نام"><div className="record-value">{u.name}</div></td>
+                      <td role="cell" data-label="نام کاربری"><div className="record-value">{u.username}</div></td>
+                      <td role="cell" data-label="واحد"><div className="record-value">{u.department}</div></td>
+                      <td role="cell" data-label="نقش"><div className="record-value">{roleLabel(u.role, u.kind)}</div></td>
+                      <td role="cell" data-label="وضعیت"><div className="record-value"><span className={u.active && !u.login_blocked ? S.accessActive : S.accessInactive}>{!u.active ? "غیرفعال" : u.login_blocked ? "ورود مسدود" : "فعال"}</span></div></td>
+                      <td role="cell" data-label="عملیات" data-action-cell="">
                         {Boolean(u.active) &&
                           u.id !== employee.id &&
                           allowed(u.kind) && (
