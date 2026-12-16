@@ -670,3 +670,6 @@
   padding: 5px 8px;
   overflow-wrap: anywhere;
 }
+
+.requestRowActions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;}
+.requestRowActions button{white-space:nowrap;}

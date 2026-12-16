@@ -10,7 +10,7 @@ import MyRequests from "./MyRequests";
 import LeaveBalance from "./LeaveBalance";
 import AttendanceDashboard from "./AttendanceDashboard";
 import Profile from "./Profile";
-import { api, displayRequest } from "../api";
+import { api } from "../api";
 function RequestPage({employee,onAdd,onSaved}) {
   const [params]=useSearchParams();
   const type=params.get("type");
@@ -31,14 +31,14 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
     let alive=true;
     Promise.all([api("/requests"),api("/attendance/requests")])
       .then(([leave,attendance]) => {
-        if(alive)setRequests([...leave,...attendance].map(displayRequest));
+        if(alive)setRequests([...leave,...attendance]);
       })
       .catch(e=>{if(alive)setErr(e.message)});
     return()=>{alive=false};
   }, [employee.id,location.key]);
   async function addRequest(request) {
     const saved = await api("/requests", "POST", request);
-    setRequests((previous) => [displayRequest(saved), ...previous]);
+    setRequests((previous) => [saved, ...previous]);
   }
   return (
     <div className={Styles.employee} dir="rtl">
@@ -63,7 +63,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
           <Route index element={<Dashboard requests={requests} />} />
           <Route
             path="leave-request"
-            element={<RequestPage onAdd={addRequest} onSaved={saved=>setRequests(previous=>[displayRequest(saved),...previous])} employee={employee} />}
+            element={<RequestPage onAdd={addRequest} onSaved={saved=>setRequests(previous=>[saved,...previous])} employee={employee} />}
           />
           <Route
             path="my-requests"

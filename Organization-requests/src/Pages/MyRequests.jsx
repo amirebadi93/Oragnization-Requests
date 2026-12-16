@@ -12,9 +12,9 @@ function MyRequests({requests}){
  const [print,setPrint]=useState(null),[leaveDetail,setLeaveDetail]=useState(null),[leavePrint,setLeavePrint]=useState(null);
  const detailRef=useRef(null);
  useEffect(()=>{if(detail)detailRef.current?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});},[detail]);
- async function open(id){
+ async function open(id,printing=false){
   setBusy(true);setError("");
-  try{setDetail(await api("/attendance/requests/"+id));}catch(e){setError(e.message)}finally{setBusy(false)}
+  try{const r=await api("/attendance/requests/"+id);if(printing){if(!["approved","rejected"].includes(r.status))throw new Error("درخواست هنوز نهایی نشده است");setPrint(r)}else setDetail(r);}catch(e){setError(e.message)}finally{setBusy(false)}
  }
  async function openLeave(id,printing=false){
   setBusy(true);setError("");
@@ -30,7 +30,7 @@ function MyRequests({requests}){
  <td>{types[r.kind||r.type]}{!r.kind&&r.leavetype&&<small> — {r.leavetype}</small>}</td><td>{formatJalali(r.date)}{r.type==="daily"&&r.enddate!==r.date?" تا "+formatJalali(r.enddate):""}</td>
  <td>{r.starttime||r.endtime?(r.starttime||"—")+" / "+(r.endtime||"—"):"—"}</td>
  <td>{r.location||r.replacement||"—"}</td><td>{statuses[r.status]||r.status}</td>
- <td><button type="button" className={Styles.secondarybutton} disabled={busy} onClick={()=>r.kind?open(r.id):openLeave(r.id)}>مشاهده جزئیات</button>{!r.kind&&r.status==="approved"&&<button type="button" className={Styles.secondarybutton} disabled={busy} onClick={()=>openLeave(r.id,true)}>چاپ</button>}</td></tr>)}</tbody>
+ <td><div className={Styles.requestRowActions}><button type="button" className={Styles.secondarybutton} disabled={busy} onClick={()=>r.kind?open(r.id):openLeave(r.id)}>مشاهده جزئیات</button>{(r.status==="approved"||(r.kind&&r.status==="rejected"))&&<button type="button" className={Styles.secondarybutton} disabled={busy} onClick={()=>r.kind?open(r.id,true):openLeave(r.id,true)}>چاپ</button>}</div></td></tr>)}</tbody>
  </table></div>}</div>
  {detail&&<div ref={detailRef} className={Styles.card+" "+Styles.attendanceDetails}>
  <h2>{types[detail.kind]}</h2><p>{detail.employee_name} — {detail.employee_position}</p>
