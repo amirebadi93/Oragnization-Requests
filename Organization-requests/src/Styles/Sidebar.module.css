@@ -309,3 +309,27 @@
 .workspaceSwitch:hover{background:#4dc7b725;border-color:#4dc7b7;}
 .workspaceSwitch:focus-visible{outline:2px solid #4dc7b7;outline-offset:3px;}
 @media(prefers-reduced-motion:reduce){.workspaceSwitch{transition:none;}}
+
+@media screen and (min-width:769px) and (max-width:1024px){
+ .sidebar{display:none;position:fixed;inset:0 0 0 auto;width:min(320px,85vw);height:100dvh;z-index:20;box-shadow:-12px 0 40px #0008;}
+ .sidebar.open{display:flex;}
+ .sidebarclose{display:grid;place-items:center;position:absolute;top:12px;left:12px;width:44px;height:44px;border:1px solid #293848;border-radius:8px;color:#f1f4f9;background:#111b29;font-size:24px;}
+ .sidebarlogo{padding-top:48px;}
+}
+@media screen and (max-width:1024px){
+ .sidebar{width:min(320px,88vw);padding-block-end:env(safe-area-inset-bottom,0px);overscroll-behavior:contain;}
+ .sidebarclose{width:44px;height:44px;}
+ .sidebarnav{padding:14px 0;}
+ .sidebarlink,.sidebarlogout,.workspaceSwitch{min-height:48px;}
+ .sidebarfooter{padding:12px 0;}
+}
+@media screen and (max-height:520px) and (max-width:1024px){
+ .sidebarlogo{padding:12px 48px 12px 0;flex-direction:row;gap:10px;}
+ .sidebarlogosvg{width:32px;height:32px;flex-shrink:0;}
+ .sidebarlogotext h4{font-size:16px;}
+ .sidebarlogotext p{font-size:8px;letter-spacing:1px;}
+ .sidebarnav{padding:6px 0;}
+ .sidebarfooter{padding:5px 0;}
+ .sidebarfooter p{display:none;}
+ .workspaceSwitch{margin-bottom:4px;padding:6px 10px;}
+}

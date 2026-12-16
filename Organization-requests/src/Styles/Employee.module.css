@@ -726,3 +726,55 @@
 
 /* Overlapping leave is a correctable scheduling warning. */
 p.leaveOverlapWarning { color: #f1ca82; }
+
+@media screen{
+ .employee,.employeemain,.page,.card,.welcome,.tablewrap,.requestform,.requestform>*{min-width:0;}
+ .card,.welcome,.header{overflow-wrap:anywhere;}
+ .tablewrap{max-width:100%;overscroll-behavior-x:contain;}
+ .requestform textarea{width:100%;max-width:100%;}
+ .mobileBackdrop{display:none;}
+}
+@media screen and (max-width:1024px){
+ .employeemain{width:100%;padding:0 20px 24px;}
+ .header{min-height:64px;gap:10px;}
+ .menubutton{display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;background:#111b29;border:1px solid #293848;border-radius:8px;color:#4dc7b7;}
+ .menubutton svg{width:22px;height:22px;}
+ .mobileBackdrop{display:block;position:fixed;inset:0;z-index:19;border:0;background:#0009;}
+ .headeridentity{min-width:0;}
+ .header>span{max-width:46%;text-align:left;}
+ .balanceCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+ .page{gap:16px;padding-top:20px;}
+ .card,.welcome{padding:18px;}
+}
+@media screen and (max-width:600px){
+ .employeemain{padding:0 12px max(20px,env(safe-area-inset-bottom,0px));}
+ .header{font-size:12px;min-height:64px;}
+ .headeridentity{gap:8px;}
+ .header>span{max-width:40%;}
+ .page{padding-top:16px;gap:14px;}
+ .page h1{font-size:20px;line-height:1.6;}
+ .page h2{font-size:16px;line-height:1.6;}
+ .card,.welcome{padding:13px;gap:12px;}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .cards h2{font-size:24px;}
+ .balanceCards{grid-template-columns:1fr;}
+ .requestform{grid-template-columns:minmax(0,1fr);gap:16px;}
+ .requestform input,.requestform select,.requestform textarea{font-size:16px;}
+ .requestform>button{width:100%;}
+ .actions,.editRequestActions{gap:8px;}
+ .actions>a,.actions>button,.editRequestActions>button{flex:1 1 140px;max-width:100%;text-align:center;min-height:44px;}
+ .tablewrap:not(:has(>table[data-record-table]))>.table{min-width:max-content;}
+ .table td,.table th{padding:10px;}
+ .personalRequestsTable td:last-child{padding-inline:0!important;}
+ .requestRowActions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;width:100%;}
+ .requestRowActions button{width:auto;flex:1 1 100px;min-height:44px;}
+ .calendarbutton{min-width:44px;min-height:44px;top:0;bottom:0;margin-block:auto;transform:none;}
+ .datepickerinput{padding-inline-start:50px!important;}
+ .reviewPanel{padding:12px;}
+ .attendanceDetails>button{min-height:44px;}
+ :global(.rmdp-wrapper){max-width:calc(100vw - 24px);}
+ :global(.rmdp-calendar){max-width:100%;}
+ :global(.rmdp-day),:global(.rmdp-week-day){width:clamp(28px,10vw,36px);height:clamp(28px,10vw,36px);}
+ .attendanceSelect::picker(select){max-inline-size:calc(100vw - 24px);max-block-size:55dvh;overflow:auto;}
+}
+@media screen and (max-width:360px){.cards{grid-template-columns:1fr;}.employeemain{padding-inline:10px;}.card,.welcome{padding:11px;}}

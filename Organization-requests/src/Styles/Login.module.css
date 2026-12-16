@@ -427,3 +427,32 @@
 .loginerror { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #ee7183; border-radius: 8px; background: rgba(170,35,54,.15); color: #ffb7bf; font-size: 13px; line-height: 1.9; margin: -8px 0 0; scroll-margin-block: 20px; }
 .loginerror svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; }
 .loginformbutton:disabled { opacity: .65; cursor: wait; }
+
+@media screen and (min-width:769px) and (max-width:1024px){
+ .loginlogo,.loginform{width:50%;min-width:0;}
+ .loginform{padding:24px;}
+ .loginlogo,.loginlogoimage{height:auto;min-height:100dvh;}
+}
+@media screen and (max-width:600px){
+ .loginlogoimage{height:clamp(100px,20dvh,155px);}
+ .loginlogofooter{height:auto;bottom:10px;gap:4px;text-shadow:0 2px 6px #000;}
+ .loginlogofooter h4{font-size:16px;}
+ .loginform{padding:22px 18px max(24px,env(safe-area-inset-bottom,0px));}
+ .loginformheader{gap:10px;margin-bottom:22px;}
+ .loginformtext{gap:7px;}
+ .loginformbody,.loginforminputs{gap:20px;}
+ .loginformoptions{flex-wrap:wrap;line-height:1.7;}
+ .loginformfooter{margin-top:24px;}
+}
+@media screen and (max-height:520px) and (orientation:landscape){
+ .loginlogo,.loginlogoimage{height:auto;min-height:100dvh;}
+ .login{flex-direction:row;}
+ .loginlogo{width:34%;min-width:0;}
+ .loginform{width:66%;padding:16px;}
+ .loginformheader{margin-bottom:14px;gap:6px;}
+ .loginformsvg{width:32px;height:32px;}
+ .loginformtext{gap:4px;}
+ .loginformtext h4{font-size:20px;}
+ .loginformbody,.loginforminputs{gap:12px;}
+ .loginformfooter{margin-top:15px;}
+}
