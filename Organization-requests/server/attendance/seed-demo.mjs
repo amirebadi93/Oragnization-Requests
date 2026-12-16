@@ -1,7 +1,7 @@
 // Local synthetic report fixture. Never point this script at a production database.
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, scryptSync } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { importRows } from "./import.mjs";
 import { employment } from "./coverage.mjs";
@@ -16,9 +16,28 @@ const original=resolve("server/data/hr.sqlite");
 if(!existsSync(original))throw Error("Local SQLite database not found");
 const stamp=new Date().toISOString().replace(/[:.]/g,"-");
 const path=resolve("server/data/hr-demo-"+stamp+".sqlite");
+// Build a fresh database; transfer only the selected account and one admin,
+// their existing password hashes, and the selected department/role definitions.
 const source=new DatabaseSync(original,{readOnly:true});
-try{source.prepare("VACUUM INTO ?").run(path);}finally{source.close()}
 const db=new DatabaseSync(path);
+try {
+ db.exec(readFileSync(new URL("../schema.sql",import.meta.url),"utf8"));
+ const target=source.prepare("SELECT u.*,r.name AS role_name,r.kind AS role_kind FROM users u JOIN roles r ON r.id=u.role_id WHERE u.username=? AND u.active=1").get(username);
+ const admin=source.prepare("SELECT u.*,r.name AS role_name,r.kind AS role_kind FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kind='admin' AND u.active=1 ORDER BY u.id LIMIT 1").get();
+ if(!target||!admin||target.id===admin.id||!target.department_id||!/^[1-9]\d{0,18}$/.test(target.punch_id))throw Error("Select an active non-admin local test account with numeric badge and department");
+ const dep=source.prepare("SELECT id,name FROM departments WHERE id=?").get(target.department_id);
+ db.exec("BEGIN IMMEDIATE");
+ try{
+  db.prepare("INSERT INTO departments(id,name) VALUES(?,?)").run(dep.id,dep.name);
+  for(const u of [admin,target]){
+   db.prepare("INSERT OR IGNORE INTO roles(name,kind) VALUES(?,?)").run(u.role_name,u.role_kind);
+   const role=db.prepare("SELECT id,kind FROM roles WHERE name=?").get(u.role_name);
+   if(role.kind!==u.role_kind)throw Error("Role mismatch");
+   db.prepare("INSERT INTO users(id,punch_id,first_name,last_name,email,username,password_hash,department_id,role_id,active,must_change_password,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").run(u.id,u.punch_id,u.first_name,u.last_name,u.email,u.username,u.password_hash,u.id===target.id?dep.id:null,role.id,1,u.must_change_password,u.created_at);
+  }
+  db.exec("COMMIT");
+ }catch(e){db.exec("ROLLBACK");throw e}
+}catch(e){db.close();throw e}finally{source.close()}
 const one=(s,...a)=>db.prepare(s).get(...a),all=(s,...a)=>db.prepare(s).all(...a),run=(s,...a)=>db.prepare(s).run(...a);
 const advance=(d,n=1)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
 const clock=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
@@ -108,6 +127,7 @@ try{
  writeFileSync(output,JSON.stringify({synthetic:true,scenarios,daily,monthly,employeeReport:monthReport},null,2),{mode:0o600,flag:"wx"});
  console.log("Demo database: "+path);
  console.log("Reports JSON: "+output);
- console.log("Start demo backend:\nHR_DB_PATH='"+path.replace(/'/g,"'\\''")+"' node server/index.mjs");
+ if(process.platform==="win32")console.log("Start demo backend (PowerShell):\n$env:HR_DB_PATH = '"+path.replace(/'/g,"''")+"'\nnode .\\server\\index.mjs");
+ else console.log("Start demo backend (macOS/Linux):\nHR_DB_PATH='"+path.replace(/'/g,"'\\''")+"' node server/index.mjs");
  console.log("Original database unchanged. Stop demo backend and start normally to return.");
 }catch(e){if(transaction)db.exec("ROLLBACK");throw e}finally{db.close()}
