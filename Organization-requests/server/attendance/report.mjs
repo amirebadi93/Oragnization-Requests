@@ -51,6 +51,8 @@ export function attendanceMonth(db,userId,key=monthKey(today()),asOf=today()) {
     const state=employed===false?"outside":ongoing?"ongoing":calculation.incomplete||invalidOnly?"incomplete":off?"off":completePair?"recorded":fullyExcused?"excused":"absent";
     rows.push({...calculation,state,holiday:holidays.find(h=>h.date===date)?.name||null,employed,definitive,
       incomplete:calculation.incomplete||invalidOnly,pending,
+      scheduledMinutes:calculation.required,arrivalDelay:calculation.incomplete||invalidOnly?null:calculation.late,
+      approvedCoverageMinutes:!observed&&!invalidOnly?calculation.leave+calculation.mission:null,
       required:employed===false?0:ongoing?null:calculation.required,
       entry:calculation.punchCount===1&&punches.filter(p=>!p.invalid)[0]?.direction==="unknown"?null:calculation.entry,
       presence:completePair?calculation.presence:observed||invalidOnly?null:estimable?0:null,

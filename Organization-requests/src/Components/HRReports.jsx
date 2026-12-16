@@ -64,7 +64,7 @@ export default function HRReports({users,departments}){
     <div className={R.printToolbar}><strong>پیش نمایش چاپ گزارش</strong><button type="button" onClick={()=>window.print()}>چاپ گزارش</button><button type="button" onClick={closePrint}>بستن</button></div>
     <article className={R.reportPaper+" "+(data.mode==="daily"?R.dailyPaper:R.monthlyPaper)} dir="rtl"><header><h2>هلدینگ نادیا — {data.mode==="daily"?"گزارش روزانه کارکرد":"گزارش ماهانه کارکرد"}</h2><p>{formatJalali(data.start)} تا {formatJalali(data.end)} — {data.employeeCount} نفر</p><p>مقادیر مقدماتی قطعی نیستند. «—» به معنی داده نامشخص است. مدت‌ها به ساعت:دقیقه نمایش داده شده‌اند.</p></header>
    <div className={R.printTablewrap}><table className={R.printTable}>
-    <colgroup>{(data.mode==="daily"?[16,12,8,8,8,37,11]:[12,8,6,6,6,6,6,6,6,6,6,5,5,5,11]).map((width,i)=><col key={i} style={{width:width+"%"}}/>)}</colgroup>
+    <colgroup>{(data.mode==="daily"?[19,13,9,9,9,29,12]:[12,8,6,6,6,6,6,6,6,6,6,5,5,5,11]).map((width,i)=><col key={i} style={{width:width+"%"}}/>)}</colgroup>
     <thead><tr>{heads.map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
     <tbody>{values.map((row,i)=><tr key={i}>{row.map((v,j)=><td key={j} className={data.mode==="daily"?(j===5?R.printNotes:j===0?R.printName:j===6?R.printDeficit:R.printNumber):(j<2||j===14?R.printName:R.printNumber)}>{data.mode==="daily"&&j===6?<><bdi>{v.split(" (")[0]}</bdi>{v.includes(" (")&&<small>برآوردی</small>}</>:v}</td>)}</tr>)}</tbody>
     </table></div>{!values.length&&<p>رکوردی در این بازه وجود ندارد.</p>}</article>
