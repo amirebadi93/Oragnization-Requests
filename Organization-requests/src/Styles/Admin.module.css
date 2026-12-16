@@ -202,3 +202,10 @@
 }
 
 .accessActive,.accessInactive{display:inline-block;padding:4px 8px;border-radius:6px;white-space:nowrap;}.accessActive{color:#81e0d2;background:#4dc7b710;}.accessInactive{color:#f2bd84;background:#d49b4d15;}.shell .table .disableLogin{background:#a76c221c;color:#f2bd84;border-color:#967044;}.shell .table .disableLogin:hover:not(:disabled){background:#a76c2238;}.shell .table .enableLogin{background:#173d36;color:#91e7cf;border-color:#367966;}
+
+/* Shared details dialog: consistent balance spacing in both workspaces. */
+.detailDialog .metrics{gap:14px;}
+.detailDialog .metric{padding:18px 20px;gap:8px;}
+.detailDialog .metric p{margin:0;line-height:1.75;}
+.detailDialog .metric strong{line-height:1.8;}
+.detailDialog .decision{margin-top:24px;}
