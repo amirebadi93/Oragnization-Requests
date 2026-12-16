@@ -168,3 +168,6 @@
 .detailDialog .closeDetails:focus-visible{outline:2px solid #81e0d2;outline-offset:3px;}
 .detailDialog .closeDetails:disabled{opacity:.55;cursor:not-allowed;}
 @media(prefers-reduced-motion:reduce){.detailDialog .closeDetails{transition:none;}}
+
+.detailHeaderActions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex-shrink:0;}
+@media(max-width:480px){.detailHeaderActions{flex-shrink:1}.detailDialog .closeDetails{padding:8px 12px;}}
