@@ -7,6 +7,7 @@ import TimePicker from "./TimePicker";
 import AttendancePrint from "./AttendancePrint";
 import {useRequestValidation,validTime} from "../requestValidation";
 import S from "../Styles/Employee.module.css";
+import SuccessToast from "./SuccessToast";
 import A from "../Styles/Admin.module.css";
 const titles = { forgotten: "فراموشی ثبت ساعت کاری", mission: "مأموریت" };
 const punchTitles = { entry: "ورود", exit: "خروج", both: "ورود و خروج" };
@@ -136,7 +137,7 @@ export default function AttendanceRequests({ employee, review = false, onSaved }
         {review ? "مدیریت درخواست فراموشی تردد و مأموریت" : "ثبت درخواست"}
       </h1>
       {error && <p ref={feedbackRef} role="alert" style={{color:"#ffb7bf"}}>{error}</p>}
-      {message && <p role="status">{message}</p>}
+      {message && <SuccessToast message={message} onClose={setMessage} />}
       {!review && (
         <div className={S.card}>
           <div className={S.actions}>

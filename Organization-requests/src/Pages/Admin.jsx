@@ -1,3 +1,4 @@
+import SuccessToast from "../Components/SuccessToast";
 import LeavePrint from "../Components/LeavePrint";
 import AttendanceRequests from "../Components/AttendanceRequests";
 import AdminSidebar from "../Components/AdminSidebar";
@@ -70,19 +71,27 @@ export default function Admin({ employee, onLogout }) {
       invalidateLoad();
     };
   }, [load, employee.id, invalidateLoad]);
-  async function act(fn) {
+  async function act(fn, successMessage = "تغییرات با موفقیت ذخیره شد") {
     setBusy(true);
     setErr("");
     setMsg("");
     try {
       await fn();
       await load();
-      setMsg("انجام شد");
+      setMsg(successMessage);
     } catch (e) {
       setErr(e.message);
     } finally {
       setBusy(false);
     }
+  }
+  async function view(fn) {
+    setBusy(true);
+    setErr("");
+    setMsg("");
+    try { await fn(); }
+    catch (e) { setErr(e.message); }
+    finally { setBusy(false); }
   }
   function allowed(kind) {
     return (
@@ -138,7 +147,7 @@ export default function Admin({ employee, onLogout }) {
             {err}
           </p>
         )}
-        {msg && <p role="status">{msg}</p>}
+        {msg && <SuccessToast message={msg} onClose={setMsg} /> }
         {tab === "requests" && (
           <section className={S.card}>
             <h2>مدیریت درخواست‌ها</h2>
@@ -211,7 +220,7 @@ export default function Admin({ employee, onLogout }) {
                         <button
                           disabled={busy}
                           onClick={() =>
-                            act(async () =>
+                            view(async () =>
                               setDetails(
                                 await api("/review/" + r.id + "/details"),
                               ),
@@ -222,8 +231,9 @@ export default function Admin({ employee, onLogout }) {
                         </button>
                         {r.status === "approved" && hr && (
                           <button
+                            disabled={busy}
                             onClick={() =>
-                              act(async () =>
+                              view(async () =>
                                 setPrint(
                                   await api("/review/" + r.id + "/details"),
                                 ),
@@ -544,7 +554,7 @@ export default function Admin({ employee, onLogout }) {
               act(async () => {
                 await api("/review/" + details.id, "POST", { decision, note, ...options });
                 setDetails(null);
-              })
+              }, decision === "approve" ? "درخواست با موفقیت تأیید شد" : "رد درخواست با موفقیت ثبت شد")
             }
           />
         )}

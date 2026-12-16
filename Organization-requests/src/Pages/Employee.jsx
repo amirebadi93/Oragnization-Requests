@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Route, Routes, Navigate, Link, useLocation, useSearchParams } from "react-router";
+import { Route, Routes, Navigate, useLocation, useSearchParams } from "react-router";
 import Styles from "../Styles/Employee.module.css";
 import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
@@ -46,6 +46,7 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
         open={menuopen}
         onClose={() => setMenuopen(false)}
         onLogout={onLogout}
+        canManage={employee.kind !== "employee"}
       />
       <main className={Styles.employeemain}>
         <Header
@@ -53,11 +54,6 @@ export default function Employee({ onLogout, employee, onEmployeeChange }) {
           onToggle={() => setMenuopen((v) => !v)}
           employee={employee}
         />
-        {employee.kind !== "employee" && (
-          <Link to="/Admin" className={Styles.secondarybutton}>
-            پنل مدیریت
-          </Link>
-        )}
         {err && <p role="alert">{err}</p>}
         <Routes>
           <Route index element={<Dashboard requests={requests} />} />

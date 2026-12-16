@@ -3,13 +3,14 @@ import {api} from "../api";
 import {formatJalali,jalaliToISO} from "../jalali";
 import JalaliDateInput from "./JalaliDateInput";
 import S from "../Styles/Admin.module.css";
+import SuccessToast from "./SuccessToast";
 import R from "../Styles/HRReports.module.css";
 export default function AttendanceSettings({users}){
  const [data,setData]=useState(null),[id,setId]=useState(""),[start,setStart]=useState(""),[end,setEnd]=useState(""),[from,setFrom]=useState(""),[to,setTo]=useState(""),[note,setNote]=useState(""),[verified,setVerified]=useState(false),[ack,setAck]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  useEffect(()=>{let alive=true;api("/admin/attendance/settings").then(d=>{if(alive)setData(d)}).catch(e=>{if(alive)setError(e.message)});return()=>{alive=false}},[]);
  function select(value){setId(value);const p=data?.employment.find(x=>String(x.user_id)===value);setStart(p?formatJalali(p.start_date):"");setEnd(p?.end_date?formatJalali(p.end_date):"");}
  async function save(fn){setBusy(true);setError("");setMessage("");try{await fn();setData(await api("/admin/attendance/settings"));setMessage("ذخیره شد");}catch(e){setError(e.message)}finally{setBusy(false)}}
- return <section className={S.card+" "+R.page}><h2>تنظیمات کارکرد</h2>{error&&<p role="alert" className={S.error}>{error}</p>}{message&&<p role="status">{message}</p>}
+ return <section className={S.card+" "+R.page}><h2>تنظیمات کارکرد</h2>{error&&<p role="alert" className={S.error}>{error}</p>}{message&&<SuccessToast message={message} onClose={setMessage}/>}
  <h3>تاریخ شروع و پایان همکاری</h3><p className={R.notice}>تاریخ ایجاد حساب، تاریخ استخدام نیست. تاریخ واقعی همکاری را ثبت کنید؛ پایان همکاری اختیاری و شامل آخرین روز کار است.</p>
  <form onSubmit={e=>{e.preventDefault();save(()=>api("/admin/attendance/employment","POST",{user_id:Number(id),start:jalaliToISO(start),end:end?jalaliToISO(end):null}))}}><fieldset disabled={busy||!data} className={R.filterFields}><div className={R.grid}><label>پرسنل<select required value={id} onChange={e=>select(e.target.value)}><option value="">انتخاب</option>{users.filter(u=>u.punch_id!=="SYSTEM-ADMIN").map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label><JalaliDateInput name="employment-start" label="شروع همکاری" value={start} onChange={setStart}/><JalaliDateInput name="employment-end" label="پایان همکاری (اختیاری)" value={end} onChange={setEnd} required={false}/><button type="button" onClick={()=>setEnd("")}>حذف تاریخ پایان</button></div><button type="submit" disabled={!id||!start}>ذخیره دوره همکاری</button></fieldset></form>
  <div className={R.tablewrap}><table><thead><tr><th>پرسنل</th><th>شروع همکاری</th><th>پایان همکاری</th></tr></thead><tbody>{users.filter(u=>u.punch_id!=="SYSTEM-ADMIN").map(u=>{const p=data?.employment.find(e=>e.user_id===u.id);return <tr key={u.id}><td>{u.name}</td><td>{p?formatJalali(p.start_date):"تعیین نشده"}</td><td>{p?.end_date?formatJalali(p.end_date):"—"}</td></tr>})}</tbody></table></div>
