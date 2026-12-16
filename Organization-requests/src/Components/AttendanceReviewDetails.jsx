@@ -3,13 +3,13 @@ import AttendancePrint from "./AttendancePrint";
 import TimePicker from "./TimePicker";
 import {formatJalali,formatJalaliTimestamp} from "../jalali";
 import {statuses} from "../api";
-import {reviewTypes,reviewPrintable} from "../reviewFilters";
+import {reviewTypes,reviewPrintable,canExtendMission} from "../reviewFilters";
 import S from "../Styles/Admin.module.css";
 const punchTitles={entry:"ورود",exit:"خروج",both:"ورود و خروج"};
 export default function AttendanceReviewDetails({request:r,employee,hr,busy,error,onClose,onDecision}){
  const [note,setNote]=useState(""),[extension,setExtension]=useState(r.endtime||""),[printing,setPrinting]=useState(false);
  const can=r.status==="pending_head"&&r.head_user_id===employee.id&&r.user_id!==employee.id||r.status==="pending_hr"&&hr&&(r.user_id!==employee.id||employee.kind==="hr_manager");
- const extend=r.kind==="mission"&&r.status==="pending_hr";
+ const extend=canExtendMission(r,employee);
  const fields=[["نام پرسنل",r.employee_name],["واحد",r.department],["سمت",r.employee_position],["نوع درخواست",reviewTypes[r.kind]],["تاریخ",formatJalali(r.date)],...(r.punch_type?[["نوع فراموشی",punchTitles[r.punch_type]]]:[]),["ساعت شروع / ورود",r.starttime],["ساعت پایان / خروج",r.endtime],...(r.location?[["مکان مأموریت",r.location]]:[]),...(r.status==="approved"?[["ساعت تأییدشده",(r.approved_starttime||"—")+" / "+(r.approved_endtime||"—")]]:[]),["زمان ثبت",formatJalaliTimestamp(r.created_at)],["وضعیت",statuses[r.status]]];
  if(printing)return <AttendancePrint request={r} onClose={()=>setPrinting(false)}/>;
  return <div className={S.detailOverlay}><section className={S.detailDialog} role="dialog" aria-modal="true" aria-label="جزئیات درخواست">

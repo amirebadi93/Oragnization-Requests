@@ -21,3 +21,10 @@ export const reviewType=r=>r.kind||r.type;
 export const reviewKey=r=>(r.kind?"attendance:":"leave:")+r.id;
 export const reviewPath=(r,detail=false)=>r.kind?"/attendance/requests/"+r.id:"/review/"+r.id+(detail?"/details":"");
 export const reviewPrintable=(r,hr)=>r.kind?["approved","rejected"].includes(r.status):Boolean(hr)&&r.status==="approved";
+
+ // An assigned HR manager can finalize both stages with a single approval.
+export function canExtendMission(r,employee){
+ if(r.kind!=="mission")return false;
+ if(r.status==="pending_head")return employee.kind==="hr_manager"&&r.head_user_id===employee.id&&r.user_id!==employee.id;
+ return r.status==="pending_hr"&&["admin","hr_manager","hr_client"].includes(employee.kind)&&(r.user_id!==employee.id||employee.kind==="hr_manager");
+}

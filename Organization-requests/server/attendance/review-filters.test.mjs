@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {filterReviewRequests,requestFilterOptions,reviewType,reviewKey,reviewPath,reviewPrintable} from "../../src/reviewFilters.js";
+import {filterReviewRequests,requestFilterOptions,reviewType,reviewKey,reviewPath,reviewPrintable,canExtendMission} from "../../src/reviewFilters.js";
 test("review filters combine department, employee and status, sorting by requested date rather than submission timestamp",()=>{
  const rows=[
   {id:1,department_id:1,department:"IT",user_id:10,employee_name:"Same",date:"2026-12-15",starttime:"10:00",created_at:"2026-12-01",status:"pending_head"},
@@ -36,4 +36,16 @@ test("mixed request list retains separate IDs, shared filters and correct endpoi
  assert.equal(reviewPrintable(rows[0],true),true);
  assert.equal(reviewPrintable(rows[1],false),true);
  assert.equal(reviewPrintable(rows[2],true),false);
+});
+
+test("mission extension is available at final or combined HR approval only",()=>{
+ const r={kind:"mission",status:"pending_head",head_user_id:11,user_id:10};
+ const hr={kind:"hr_manager",id:11};
+ assert.equal(canExtendMission(r,hr),true);
+ assert.equal(canExtendMission(r,{kind:"head",id:11}),false);
+ assert.equal(canExtendMission(r,{kind:"hr_manager",id:12}),false);
+ assert.equal(canExtendMission({...r,kind:"forgotten"},hr),false);
+ assert.equal(canExtendMission({...r,status:"pending_hr"},{kind:"hr_client",id:12}),true);
+ assert.equal(canExtendMission({...r,status:"pending_hr"},{kind:"hr_client",id:10}),false);
+ assert.equal(canExtendMission({...r,status:"approved"},hr),false);
 });
