@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "motion": "^15.0.2",
+    "mssql": "^12.8.9",
     "react": "^19.3.1",
     "react-date-object": "^2.1.9",
     "react-dom": "^19.3.1",
