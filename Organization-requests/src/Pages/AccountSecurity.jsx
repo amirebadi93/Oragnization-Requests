@@ -33,7 +33,7 @@ export default function AccountSecurity({ onChange, onLogout }) {
             <input
               type="password"
               name="password"
-              minLength={12}
+              minLength={10}
               required
               autoComplete="new-password"
             />

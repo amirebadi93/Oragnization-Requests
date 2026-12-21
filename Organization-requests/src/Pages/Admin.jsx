@@ -293,7 +293,7 @@ export default function Admin({ employee, onLogout }) {
                           ? "email"
                           : "text"
                     }
-                    minLength={k === "password" ? 12 : undefined}
+                    minLength={k === "password" ? 10 : undefined}
                     value={form[k]}
                     onChange={(e) => field(k, e.target.value)}
                   />

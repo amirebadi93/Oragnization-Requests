@@ -15,10 +15,15 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
   randomBytes,
-  scryptSync,
-  timingSafeEqual,
   createHash,
 } from "node:crypto";
+import {passwordValid, localPasswordHash as passwordHash, verifyLocalPassword as verify} from './integration/password-policy.mjs';
+import {sqlPersonnel, projectSqlPersonnel, authenticateSqlUser, changeSqlUserPassword, sqlIdentityMatches} from './integration/sql-personnel.mjs';
+const sqlMode = process.env.HR_SQL_PERSONNEL === '1';
+// Production remains fail-closed until SQL account administration and a
+// dedicated service identity are implemented and tested.
+if (sqlMode && process.env.NODE_ENV === 'production') throw Error('SQL personnel production deployment is not approved yet');
+if(sqlMode && !process.env.HR_DB_PATH) throw Error('Explicit isolated HR_DB_PATH required');
 const dbPath = resolve(process.env.HR_DB_PATH || "server/data/hr.sqlite");
 mkdirSync(dirname(dbPath), { recursive: true });
 const db = new DatabaseSync(dbPath);
@@ -28,14 +33,6 @@ const one = (sql, ...args) => db.prepare(sql).get(...args);
 const all = (sql, ...args) => db.prepare(sql).all(...args);
 const run = (sql, ...args) => db.prepare(sql).run(...args);
 const hash = (x) => createHash("sha256").update(x).digest("hex");
-const passwordHash = (p) => {
-  const salt = randomBytes(16).toString("hex");
-  return salt + ":" + scryptSync(p, salt, 64).toString("hex");
-};
-const verify = (p, h) => {
-  const [s, v] = h.split(":");
-  return timingSafeEqual(Buffer.from(v, "hex"), scryptSync(p, s, 64));
-};
 const fail = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
@@ -50,8 +47,8 @@ const int = (v) => {
   return Number(v);
 };
 const password = (p) => {
-  if (typeof p !== "string" || p.length < 12 || p.length > 128)
-    fail(400, "رمز عبور باید ۱۲ تا ۱۲۸ کاراکتر باشد");
+  if (!passwordValid(p))
+    fail(400, "رمز عبور باید ۱۰ تا ۱۲۸ کاراکتر باشد");
   return p;
 };
 const email = (v) => {
@@ -107,6 +104,15 @@ if (!one("SELECT id FROM users LIMIT 1")) {
     "admin",
   );
 }
+// SQL-managed identity changes are deliberately blocked in this phase.
+// A fresh read at startup preserves SQL account flags and existing workflow IDs.
+if (sqlMode) {
+  if (!process.env.HR_DB_PATH) throw Error('Explicit isolated HR_DB_PATH required');
+  projectSqlPersonnel(db, await sqlPersonnel.profiles());
+  db.exec("CREATE TABLE IF NOT EXISTS sql_integration_marker(id INTEGER PRIMARY KEY CHECK(id=1)); INSERT OR IGNORE INTO sql_integration_marker VALUES(1)");
+}
+if (!sqlMode && one("SELECT name FROM sqlite_master WHERE type='table' AND name='sql_personnel'")) throw Error('SQL-managed database requires SQL personnel mode');
+const sqlIdentity = id => sqlMode ? one('SELECT * FROM sql_personnel WHERE user_id=?',id) : null;
 // Preserve existing accounts; initialize missing personnel and establish the new policy once.
 tx(()=>{
   const actor=one("SELECT u.id FROM users u JOIN roles r ON r.id=u.role_id WHERE r.kind='admin' AND u.active=1 ORDER BY u.id LIMIT 1");
@@ -224,13 +230,14 @@ const server = http.createServer(async (req, res) => {
         "SELECT * FROM users WHERE username=? AND active=1 AND NOT EXISTS(SELECT 1 FROM account_login_blocks WHERE user_id=users.id)",
         str(b.username, 80),
       );
-      if (
-        typeof b.password !== "string" ||
-        b.password.length > 128 ||
-        !row ||
-        !verify(b.password, row.password_hash)
-      )
+      if (typeof b.password !== "string" || b.password.length > 128 || !row)
         fail(401, "نام کاربری یا رمز عبور اشتباه است");
+      const identity=sqlIdentity(row.id);
+      if(identity){
+        const credential=await authenticateSqlUser(sqlPersonnel,row,identity,b.password);
+        if(!credential) fail(401,"نام کاربری یا رمز عبور اشتباه است");
+        run('UPDATE users SET must_change_password=? WHERE id=?',Number(credential.MustChangePassword),row.id);
+      }else if(!verify(b.password,row.password_hash)) fail(401,"نام کاربری یا رمز عبور اشتباه است");
       const token = randomBytes(32).toString("hex");
       run("DELETE FROM sessions WHERE expires_at<=?", Date.now());
       run(
@@ -252,6 +259,16 @@ const server = http.createServer(async (req, res) => {
         );
     const a = session && user(session.user_id);
     if (!a?.active || a.login_blocked) fail(401, "لطفا وارد شوید");
+    const identity=sqlIdentity(a.id);
+    if(identity){
+      // Fail closed on SQL disablement, role/section changes or unavailable SQL.
+      const credential=await sqlPersonnel.credential(a.username);
+      if(!sqlIdentityMatches(a,identity,credential)){
+        run('DELETE FROM sessions WHERE user_id=?',a.id);
+        fail(401,'لطفا وارد شوید');
+      }
+      a.must_change_password=Number(credential.MustChangePassword);
+    }
     if (path === "/api/me" && method === "GET") return response(res, 200, a);
     if (path === "/api/logout" && method === "POST") {
       run("DELETE FROM sessions WHERE token_hash=?", hash(token));
@@ -259,6 +276,12 @@ const server = http.createServer(async (req, res) => {
       return response(res, 200, { ok: true });
     }
     if (path === "/api/password" && method === "POST") {
+      if(identity){
+        const next=password(b.password);
+        if(!await changeSqlUserPassword(sqlPersonnel,a,identity,b.current,next))fail(400,'رمز فعلی اشتباه است یا اطلاعات حساب تغییر کرده است');
+        tx(()=>{run('UPDATE users SET must_change_password=0 WHERE id=?',a.id);run('DELETE FROM sessions WHERE user_id=? AND token_hash<>?',a.id,hash(token));audit(a,'password.change',a.id);});
+        return response(res,200,user(a.id));
+      }
       const row = one("SELECT password_hash FROM users WHERE id=?", a.id);
       if (
         typeof b.current !== "string" ||
@@ -266,6 +289,7 @@ const server = http.createServer(async (req, res) => {
         !verify(b.current, row.password_hash)
       )
         fail(400, "رمز فعلی اشتباه است");
+      if(b.current===b.password)fail(400,'رمز جدید باید با رمز فعلی متفاوت باشد');
       tx(() => {
         run(
           "UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?",
@@ -282,6 +306,8 @@ const server = http.createServer(async (req, res) => {
       return response(res, 200, user(a.id));
     }
     if (a.must_change_password) fail(403, "ابتدا رمز عبور را تغییر دهید");
+    if(sqlMode && !['GET','HEAD'].includes(method) && (/^\/api\/admin\/(users|departments|roles)(\/|$)/.test(path)||path==='/api/profile'))
+      fail(409,'مدیریت اطلاعات حساب‌های متصل به SQL هنوز فعال نشده است');
     if (path === "/api/profile" && method === "PATCH") {
       run(
         "UPDATE users SET first_name=?,last_name=? WHERE id=?",
@@ -726,5 +752,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.listen(Number(process.env.HR_PORT || 3001), "127.0.0.1", () =>
-  console.log("HR API listening on loopback"),
+  console.log("HR API listening on loopback:" + server.address().port),
 );
