@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $c = New-Object System.Data.SqlClient.SqlConnection
-$c.ConnectionString = 'Server=lepide.nadia.local,1433;Database=NadiaHR;Integrated Security=True;Encrypt=True;TrustServerCertificate=True;Connect Timeout=10'
+$c.ConnectionString = 'Server=lepide.nadia.local,1433;Database=NadiaHR;Integrated Security=True;Encrypt=True;TrustServerCertificate=False;Connect Timeout=10'
 try {
     $c.Open()
     $q = $c.CreateCommand()

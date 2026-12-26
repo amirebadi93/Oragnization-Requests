@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "mssql": "^12.8.9",
     "react": "^19.3.1",
     "react-date-object": "^2.1.9",
     "react-multi-date-picker": "^4.5.2",

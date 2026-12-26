@@ -8,36 +8,128 @@
   font-family: Tahoma, "IRANYekan", sans-serif;
   min-height: 100cqw;
 }
-.template { position: relative; width: 100%; direction: ltr; }
-.template img { display: block; width: 100%; height: 100%; }
-.field,.mark { position: absolute; color: #111; line-height: 1.15; white-space: nowrap; overflow: hidden; }
-.field { direction: rtl; font-family: Tahoma, "IRANYekan", sans-serif; text-overflow: ellipsis; }
-.mark { font-weight: 700; text-align: center; font-family: Arial, sans-serif; }
-.audit { margin: 12px 5% 0; padding: 14px 0 22px; border-top: 1px solid #444; font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
-.audit h2 { font-size: 15px; margin: 0 0 10px; }
-.auditGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 16px; }
-.audit p { white-space: pre-wrap; margin: 6px 0; }
-.action { margin: 8px 0; padding: 6px 0; border-top: 1px solid #ddd; }
-.audit small { display:block; margin-top:10px; color:#444; }
+.template {
+  position: relative;
+  width: 100%;
+  direction: ltr;
+}
+.template img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.field,
+.mark {
+  position: absolute;
+  color: #111;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.field {
+  direction: rtl;
+  font-family: Tahoma, "IRANYekan", sans-serif;
+  text-overflow: ellipsis;
+}
+.mark {
+  font-weight: 700;
+  text-align: center;
+  font-family: Arial, sans-serif;
+}
+.audit {
+  margin: 12px 5% 0;
+  padding: 14px 0 22px;
+  border-top: 1px solid #444;
+  font-size: 12px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.audit h2 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.auditGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 16px;
+}
+.audit p {
+  white-space: pre-wrap;
+  margin: 6px 0;
+}
+.action {
+  margin: 8px 0;
+  padding: 6px 0;
+  border-top: 1px solid #ddd;
+}
+.audit small {
+  display: block;
+  margin-top: 10px;
+  color: #444;
+}
 @media print {
   /* Admin's legacy print rule hides every body descendant. Restore only this portal. */
-  html:has(body > .overlay), body:has(> .overlay) {
-    height:auto !important;
-    min-height:0 !important;
-    overflow:visible !important;
+  html:has(body > .overlay),
+  body:has(> .overlay) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
-  body:has(> .overlay) > *:not(.overlay) { display:none !important; }
-  body > .overlay, body > .overlay * { visibility:visible !important; }
-  .overlay.overlay { position:static; inset:auto; display:block; width:210mm; height:auto; min-height:0; overflow:visible; padding:0; background:white; color:#111; }
-  .sheet { width:190mm; max-width:190mm; min-height:0; box-shadow:none; margin:8mm auto 0; }
-  .template { break-inside:avoid; }
-  .audit { margin: 2mm 4mm 0; padding: 3mm 0 8mm; font-size: 9pt; }
-  .audit h2 { font-size: 11pt; }
-  .action { break-inside:avoid; }
-  .sheet,.sheet * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body:has(> .overlay) > *:not(.overlay) {
+    display: none !important;
+  }
+  body > .overlay,
+  body > .overlay * {
+    visibility: visible !important;
+  }
+  .overlay.overlay {
+    position: static;
+    inset: auto;
+    display: block;
+    width: 210mm;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    padding: 0;
+    background: white;
+    color: #111;
+  }
+  .sheet {
+    width: 190mm;
+    max-width: 190mm;
+    min-height: 0;
+    box-shadow: none;
+    margin: 8mm auto 0;
+  }
+  .template {
+    break-inside: avoid;
+  }
+  .audit {
+    margin: 2mm 4mm 0;
+    padding: 3mm 0 8mm;
+    font-size: 9pt;
+  }
+  .audit h2 {
+    font-size: 11pt;
+  }
+  .action {
+    break-inside: avoid;
+  }
+  .sheet,
+  .sheet * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
-@media screen and (max-width:600px){
- .sheet{width:100%;min-width:560px;margin:0;min-height:0;}
- .audit{overflow-wrap:anywhere;}
+@media screen and (max-width: 600px) {
+  .sheet {
+    width: 100%;
+    min-width: 560px;
+    margin: 0;
+    min-height: 0;
+  }
+  .audit {
+    overflow-wrap: anywhere;
+  }
 }
