@@ -19,7 +19,30 @@ import {
 } from "node:crypto";
 import {passwordValid, localPasswordHash as passwordHash, verifyLocalPassword as verify} from './integration/password-policy.mjs';
 import {sqlPersonnel, projectSqlPersonnel, authenticateSqlUser, changeSqlUserPassword, sqlIdentityMatches} from './integration/sql-personnel.mjs';
+import {
+  initializeSessionVersion,
+  requireAuthVersion,
+  sessionVersionMatches,
+  advanceSessionVersion
+} from './integration/session-version.mjs';
+
+import {
+  verifySqlPassword,
+  newSqlCredential
+} from './integration/password-policy.mjs';
+
 const sqlMode = process.env.HR_SQL_PERSONNEL === '1';
+const versionedSql = process.env.HR_SQL_AUTH_VERSION === '1';
+
+if (versionedSql && !sqlMode)
+  throw Error('Versioned authentication requires SQL personnel mode');
+
+const sessionSql = versionedSql
+  ? {
+      credential: username =>
+        sqlPersonnel.credentialVersioned(username)
+    }
+  : sqlPersonnel;
 // Production remains fail-closed until SQL account administration and a
 // dedicated service identity are implemented and tested.
 if (sqlMode && process.env.NODE_ENV === 'production') throw Error('SQL personnel production deployment is not approved yet');
@@ -28,6 +51,7 @@ const dbPath = resolve(process.env.HR_DB_PATH || "server/data/hr.sqlite");
 mkdirSync(dirname(dbPath), { recursive: true });
 const db = new DatabaseSync(dbPath);
 db.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+initializeSessionVersion(db);
 db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000");
 const one = (sql, ...args) => db.prepare(sql).get(...args);
 const all = (sql, ...args) => db.prepare(sql).all(...args);
@@ -108,7 +132,20 @@ if (!one("SELECT id FROM users LIMIT 1")) {
 // A fresh read at startup preserves SQL account flags and existing workflow IDs.
 if (sqlMode) {
   if (!process.env.HR_DB_PATH) throw Error('Explicit isolated HR_DB_PATH required');
-  projectSqlPersonnel(db, await sqlPersonnel.profiles());
+  const snapshot = await sqlPersonnel.profiles();
+
+  if (versionedSql) {
+    if (!snapshot.profiles?.length)
+      throw Error('SQL personnel snapshot is empty');
+
+    const probe = await sqlPersonnel.credentialVersioned(
+      snapshot.profiles[0].Username
+    );
+
+    requireAuthVersion(probe?.AuthVersion);
+  }
+
+  projectSqlPersonnel(db, snapshot);
   db.exec("CREATE TABLE IF NOT EXISTS sql_integration_marker(id INTEGER PRIMARY KEY CHECK(id=1)); INSERT OR IGNORE INTO sql_integration_marker VALUES(1)");
 }
 if (!sqlMode && one("SELECT name FROM sqlite_master WHERE type='table' AND name='sql_personnel'")) throw Error('SQL-managed database requires SQL personnel mode');
@@ -233,18 +270,26 @@ const server = http.createServer(async (req, res) => {
       if (typeof b.password !== "string" || b.password.length > 128 || !row)
         fail(401, "نام کاربری یا رمز عبور اشتباه است");
       const identity=sqlIdentity(row.id);
+      let loginVersion = null;
+
+      if (sqlMode && !identity && row.punch_id !== 'SYSTEM-ADMIN')
+        fail(401, "نام کاربری یا رمز عبور اشتباه است");
       if(identity){
-        const credential=await authenticateSqlUser(sqlPersonnel,row,identity,b.password);
+        const credential=await authenticateSqlUser(sessionSql,row,identity,b.password);
         if(!credential) fail(401,"نام کاربری یا رمز عبور اشتباه است");
+        if (versionedSql)
+          loginVersion = requireAuthVersion(credential.AuthVersion);
+
         run('UPDATE users SET must_change_password=? WHERE id=?',Number(credential.MustChangePassword),row.id);
       }else if(!verify(b.password,row.password_hash)) fail(401,"نام کاربری یا رمز عبور اشتباه است");
       const token = randomBytes(32).toString("hex");
       run("DELETE FROM sessions WHERE expires_at<=?", Date.now());
       run(
-        "INSERT INTO sessions VALUES (?,?,?)",
+        "INSERT INTO sessions(token_hash,user_id,expires_at,auth_version) VALUES (?,?,?,?)",
         hash(token),
         row.id,
         Date.now() + 8 * 3600000,
+        loginVersion,
       );
       res.setHeader("Set-Cookie", cookie(token, 28800));
       return response(res, 200, user(row.id));
@@ -260,13 +305,45 @@ const server = http.createServer(async (req, res) => {
     const a = session && user(session.user_id);
     if (!a?.active || a.login_blocked) fail(401, "لطفا وارد شوید");
     const identity=sqlIdentity(a.id);
+    let versionedCredential = null;
+
+    if (sqlMode && !identity && a.punch_id !== 'SYSTEM-ADMIN')
+      fail(401, "لطفا وارد شوید");
     if(identity){
       // Fail closed on SQL disablement, role/section changes or unavailable SQL.
-      const credential=await sqlPersonnel.credential(a.username);
-      if(!sqlIdentityMatches(a,identity,credential)){
+      const credential=await sessionSql.credential(a.username);
+      if (!sqlIdentityMatches(a,identity,credential)) {
         run('DELETE FROM sessions WHERE user_id=?',a.id);
         fail(401,'لطفا وارد شوید');
       }
+
+      if (versionedSql &&
+          !sessionVersionMatches(
+            session.auth_version,
+            credential?.AuthVersion
+          )) {
+        run('DELETE FROM sessions WHERE token_hash=?',hash(token));
+        fail(401,'لطفا وارد شوید');
+      }
+      if (versionedSql) {
+        const currentSession = one(
+          'SELECT * FROM sessions WHERE token_hash=? AND expires_at>?',
+          hash(token),
+          Date.now()
+        );
+
+        if (!currentSession ||
+            currentSession.user_id !== a.id ||
+            !sessionVersionMatches(
+              currentSession.auth_version,
+              credential.AuthVersion
+            )) {
+          fail(401, "لطفا وارد شوید");
+        }
+
+        versionedCredential = credential;
+      }
+
       a.must_change_password=Number(credential.MustChangePassword);
     }
     if (path === "/api/me" && method === "GET") return response(res, 200, a);
@@ -278,8 +355,72 @@ const server = http.createServer(async (req, res) => {
     if (path === "/api/password" && method === "POST") {
       if(identity){
         const next=password(b.password);
-        if(!await changeSqlUserPassword(sqlPersonnel,a,identity,b.current,next))fail(400,'رمز فعلی اشتباه است یا اطلاعات حساب تغییر کرده است');
-        tx(()=>{run('UPDATE users SET must_change_password=0 WHERE id=?',a.id);run('DELETE FROM sessions WHERE user_id=? AND token_hash<>?',a.id,hash(token));audit(a,'password.change',a.id);});
+        if (versionedSql) {
+          if (!versionedCredential ||
+              !sessionVersionMatches(
+                session.auth_version,
+                versionedCredential.AuthVersion
+              )) {
+            fail(401, 'لطفا وارد شوید');
+          }
+
+          if (!await verifySqlPassword(
+            b.current,
+            versionedCredential
+          )) {
+            fail(400, 'رمز فعلی اشتباه است');
+          }
+
+          if (b.current === next)
+            fail(400, 'رمز جدید باید با رمز فعلی متفاوت باشد');
+
+          const nextCredential = await newSqlCredential(next);
+
+          const changed = await sqlPersonnel.changeVersioned(
+            versionedCredential,
+            nextCredential
+          );
+
+          if (!changed) {
+            run('DELETE FROM sessions WHERE token_hash=?',hash(token));
+            fail(409, 'اطلاعات حساب تغییر کرده است؛ دوباره وارد شوید');
+          }
+        } else if (!await changeSqlUserPassword(
+          sqlPersonnel,a,identity,b.current,next
+        )) {
+          fail(400,'رمز فعلی اشتباه است یا اطلاعات حساب تغییر کرده است');
+        }
+        tx(() => {
+          if (versionedSql) {
+            const activeSession = one(
+              'SELECT token_hash FROM sessions WHERE token_hash=? AND expires_at>?',
+              hash(token),
+              Date.now()
+            );
+
+            if (!activeSession)
+              fail(401, 'لطفا وارد شوید');
+
+            advanceSessionVersion(
+              db,
+              hash(token),
+              session.auth_version
+            );
+          }
+
+          run(
+            'UPDATE users SET must_change_password=0 WHERE id=?',
+            a.id
+          );
+
+          run(
+            'DELETE FROM sessions WHERE user_id=? AND token_hash<>?',
+            a.id,
+            hash(token)
+          );
+
+          audit(a,'password.change',a.id);
+        });
         return response(res,200,user(a.id));
       }
       const row = one("SELECT password_hash FROM users WHERE id=?", a.id);

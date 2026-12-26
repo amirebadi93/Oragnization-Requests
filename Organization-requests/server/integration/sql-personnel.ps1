@@ -1,4 +1,4 @@
-param([ValidateSet('profiles','credential','change')][string]$Mode = 'profiles')
+param([ValidateSet('profiles','credential','change','credentialVersioned','changeVersioned')][string]$Mode = 'profiles')
 $ErrorActionPreference = 'Stop'
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -30,21 +30,105 @@ SELECT SectionCode,Name FROM hr.Sections ORDER BY SectionCode;
         return
     }
     $arg = [Console]::In.ReadToEnd() | ConvertFrom-Json
-    if ($Mode -eq 'credential') {
+    if ($Mode -in @('credential','credentialVersioned')) {
         $q.CommandText = @'
 SELECT CONVERT(varchar(20),e.BadgeNumber),e.Username,e.SectionCode,e.RoleCode,e.IsAccountEnabled,k.MustChangePassword,k.Algorithm,k.Iterations,CONVERT(varchar(64),k.Salt,2),CONVERT(varchar(64),k.PasswordHash,2)
 FROM hr.Employees e JOIN hr.Credentials k ON k.BadgeNumber=e.BadgeNumber WHERE e.Username=@username;
 '@
         [void]$q.Parameters.Add('@username',[System.Data.SqlDbType]::NVarChar,100)
+        if ($Mode -eq 'credentialVersioned') {
+            $q.CommandText = $q.CommandText.Replace(
+                'CONVERT(varchar(64),k.PasswordHash,2)',
+                'CONVERT(varchar(64),k.PasswordHash,2),CONVERT(varchar(20),k.AuthVersion)'
+            )
+        }
         $q.Parameters['@username'].Value = [string]$arg.username
         $reader = $q.ExecuteReader()
         try {
             $row = $null
             if ($reader.Read()) { $row = [pscustomobject]@{BadgeNumber=$reader.GetString(0); Username=$reader.GetString(1); SectionCode=$reader.GetString(2); RoleCode=$reader.GetString(3); IsAccountEnabled=$reader.GetBoolean(4); MustChangePassword=$reader.GetBoolean(5); Algorithm=$reader.GetString(6); Iterations=$reader.GetInt32(7); Salt=$reader.GetString(8); PasswordHash=$reader.GetString(9)} }
+            if ($Mode -eq 'credentialVersioned' -and $null -ne $row) {
+                $row | Add-Member `
+                    -NotePropertyName AuthVersion `
+                    -NotePropertyValue ($reader.GetString(10))
+            }
             ConvertTo-Json -InputObject @{credential=$row} -Compress
         } finally { $reader.Dispose() }
         return
     }
+    if ($Mode -eq 'changeVersioned') {
+
+        $q.CommandType = [System.Data.CommandType]::StoredProcedure
+        $q.CommandText = 'hr.ChangeOwnPassword'
+
+        foreach ($name in @('badgeNumber','expectedVersion')) {
+
+            $value = $arg.$name
+
+            if ($value -isnot [string] -or
+                $value -notmatch '^(0|[1-9][0-9]{0,18})$') {
+                throw 'Invalid account identifier or version'
+            }
+
+            $number = [long]::Parse(
+                $value,
+                [Globalization.CultureInfo]::InvariantCulture
+            )
+
+            $parameter = if ($name -eq 'badgeNumber') {
+                '@BadgeNumber'
+            } else {
+                '@ExpectedVersion'
+            }
+
+            [void]$q.Parameters.Add(
+                $parameter,
+                [System.Data.SqlDbType]::BigInt
+            )
+
+            $q.Parameters[$parameter].Value = $number
+        }
+
+        foreach ($name in @('oldSalt','oldHash','newSalt','newHash')) {
+
+            $hex = $arg.$name
+
+            if ($hex -isnot [string] -or
+                $hex -notmatch '^[0-9a-fA-F]{64}$') {
+                throw 'Invalid credential format'
+            }
+
+            $bytes = New-Object byte[] 32
+
+            for ($i=0; $i -lt 32; $i++) {
+                $bytes[$i] = [Convert]::ToByte(
+                    $hex.Substring($i*2,2),16
+                )
+            }
+
+            [void]$q.Parameters.Add(
+                '@'+$name,
+                [System.Data.SqlDbType]::Binary,
+                32
+            )
+
+            $q.Parameters['@'+$name].Value = $bytes
+        }
+
+        $changed = $q.ExecuteScalar()
+
+        if ($null -eq $changed -or
+            [int]$changed -notin @(0,1)) {
+            throw 'Unexpected password change result'
+        }
+
+        ConvertTo-Json -InputObject @{
+            changed = [int]$changed
+        } -Compress
+
+        return
+    }
+
     # This operation is not called by the read-only integration test. The SQL
     # service identity must receive explicit, limited credential-update rights.
     $q.CommandText = @'

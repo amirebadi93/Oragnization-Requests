@@ -1,3 +1,4 @@
+import {requireAuthVersion} from './session-version.mjs';
 import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {verifySqlPassword,newSqlCredential} from './password-policy.mjs';
@@ -18,6 +19,40 @@ function sqlCall(mode,input={}){
 export const sqlPersonnel={
   async profiles(){return sqlCall('profiles');},
   async credential(username){return (await sqlCall('credential',{username})).credential;},
+  async credentialVersioned(username) {
+    const result = await sqlCall('credentialVersioned', {username});
+
+    if (result.credential === null) return null;
+
+    if (!result.credential) {
+      throw Error('Invalid SQL credential response');
+    }
+
+    requireAuthVersion(result.credential.AuthVersion);
+
+    return result.credential;
+  },
+
+  async changeVersioned(old, next) {
+    const badgeNumber = requireAuthVersion(old.BadgeNumber);
+    const expectedVersion = requireAuthVersion(old.AuthVersion);
+
+    const result = await sqlCall('changeVersioned', {
+      badgeNumber,
+      expectedVersion,
+      oldSalt: old.Salt,
+      oldHash: old.PasswordHash,
+      newSalt: next.Salt,
+      newHash: next.PasswordHash
+    });
+
+    if (result.changed !== 0 && result.changed !== 1) {
+      throw Error('Invalid SQL password change response');
+    }
+
+    return result.changed === 1;
+  },
+
   async change(username,old,next){const r=await sqlCall('change',{username,oldSalt:old.Salt,oldHash:old.PasswordHash,oldIterations:old.Iterations,newSalt:next.Salt,newHash:next.PasswordHash});return r.changed===1;}
 };
 function str(v,max=100){if(typeof v!=='string'||!v.trim()||v.length>max||/[\x00-\x1f]/.test(v))throw Error('Invalid SQL personnel field');return v;}
