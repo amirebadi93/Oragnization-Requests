@@ -48,7 +48,7 @@ const int = (v) => {
 };
 const password = (p) => {
   if (!passwordValid(p))
-    fail(400, "رمز عبور باید ۱۰ تا ۱۲۸ کاراکتر باشد");
+    fail(400, "رمز عبور باید ۸ تا ۱۲۸ کاراکتر باشد");
   return p;
 };
 const email = (v) => {

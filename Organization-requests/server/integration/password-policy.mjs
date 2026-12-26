@@ -1,7 +1,7 @@
 import {randomBytes, scryptSync, pbkdf2, timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 const derive=promisify(pbkdf2);
-export const MIN_PASSWORD=10;
+export const MIN_PASSWORD=8;
 export const MAX_PASSWORD=128;
 export const SQL_ITERATIONS=600000;
 export const passwordValid=p=>typeof p==='string'&&p.length>=MIN_PASSWORD&&p.length<=MAX_PASSWORD;
