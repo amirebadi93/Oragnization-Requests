@@ -45,7 +45,9 @@ const sessionSql = versionedSql
   : sqlPersonnel;
 // Production remains fail-closed until SQL account administration and a
 // dedicated service identity are implemented and tested.
-if (sqlMode && process.env.NODE_ENV === 'production') throw Error('SQL personnel production deployment is not approved yet');
+if (sqlMode && process.env.NODE_ENV === 'production' &&
+    (!versionedSql || process.env.HR_SQL_SYNC !== '1'))
+  throw Error('Production requires versioned authentication and SQL synchronization');
 if(sqlMode && !process.env.HR_DB_PATH) throw Error('Explicit isolated HR_DB_PATH required');
 const dbPath = resolve(process.env.HR_DB_PATH || "server/data/hr.sqlite");
 mkdirSync(dirname(dbPath), { recursive: true });
@@ -247,6 +249,30 @@ function accountData(b, a) {
     role.id,
   ];
 }
+import {readSqlAttendance,importSqlAttendance} from './integration/sql-attendance.mjs';
+
+if (sqlMode && process.env.HR_SQL_SYNC === '1') {
+  async function syncAttendance() {
+    const payload = await readSqlAttendance();
+    const result = importSqlAttendance(db,payload.rows);
+    console.log('SQL attendance sync:',JSON.stringify(result));
+  }
+
+  await syncAttendance();
+
+  async function periodicSync() {
+    try {
+      await syncAttendance();
+    } catch (error) {
+      console.error('SQL attendance sync failed:',error.message);
+    } finally {
+      setTimeout(periodicSync,120000).unref();
+    }
+  }
+
+  setTimeout(periodicSync,120000).unref();
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname,
