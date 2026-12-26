@@ -1,4 +1,4 @@
-param([ValidateSet('profiles','credential','change','credentialVersioned','changeVersioned')][string]$Mode = 'profiles')
+param([ValidateSet('profiles','credential','change','credentialVersioned','changeVersioned','manageAccount')][string]$Mode = 'profiles')
 $ErrorActionPreference = 'Stop'
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -56,6 +56,73 @@ FROM hr.Employees e JOIN hr.Credentials k ON k.BadgeNumber=e.BadgeNumber WHERE e
         } finally { $reader.Dispose() }
         return
     }
+    if ($Mode -eq 'manageAccount') {
+        $q.CommandType = [System.Data.CommandType]::StoredProcedure
+        $q.CommandText = 'hr.ManageAccount'
+
+        foreach ($name in @('ActorBadge','ActorVersion','TargetBadge','ExpectedVersion')) {
+            [void]$q.Parameters.Add("@$name",[System.Data.SqlDbType]::BigInt)
+
+            if ($null -eq $arg.$name) {
+                $q.Parameters["@$name"].Value = [DBNull]::Value
+            } else {
+                if ($arg.$name -isnot [string] -or $arg.$name -notmatch '^(0|[1-9][0-9]{0,18})$') {
+                    throw 'Invalid account identifier'
+                }
+                $q.Parameters["@$name"].Value = [long]$arg.$name
+            }
+        }
+
+        if ($arg.Bootstrap -isnot [bool]) {
+            throw 'Invalid actor'
+        }
+
+        [void]$q.Parameters.Add('@Bootstrap',[System.Data.SqlDbType]::Bit)
+        $q.Parameters['@Bootstrap'].Value = $arg.Bootstrap
+
+        if ($arg.Action -notin @('access','reset')) {
+            throw 'Invalid account operation'
+        }
+
+        [void]$q.Parameters.Add('@Action',[System.Data.SqlDbType]::VarChar,10)
+        $q.Parameters['@Action'].Value = $arg.Action
+
+        if ($arg.Action -eq 'access') {
+            if ($arg.Enabled -isnot [bool]) {
+                throw 'Invalid account status'
+            }
+
+            [void]$q.Parameters.Add('@Enabled',[System.Data.SqlDbType]::Bit)
+            $q.Parameters['@Enabled'].Value = $arg.Enabled
+        } else {
+            foreach ($name in @('NewSalt','NewHash')) {
+                $hex = $arg.$name
+
+                if ($hex -isnot [string] -or $hex -notmatch '^[0-9a-fA-F]{64}$') {
+                    throw 'Invalid credential'
+                }
+
+                $bytes = New-Object byte[] 32
+
+                for ($i=0;$i -lt 32;$i++) {
+                    $bytes[$i] = [Convert]::ToByte($hex.Substring($i*2,2),16)
+                }
+
+                [void]$q.Parameters.Add("@$name",[System.Data.SqlDbType]::Binary,32)
+                $q.Parameters["@$name"].Value = $bytes
+            }
+        }
+
+        $changed = $q.ExecuteScalar()
+
+        if ($null -eq $changed -or [int]$changed -notin @(0,1)) {
+            throw 'Invalid account operation result'
+        }
+
+        ConvertTo-Json -InputObject @{changed=[int]$changed} -Compress
+        return
+    }
+
     if ($Mode -eq 'changeVersioned') {
 
         $q.CommandType = [System.Data.CommandType]::StoredProcedure

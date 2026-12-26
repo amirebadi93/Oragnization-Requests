@@ -257,9 +257,27 @@ export default function Admin({ employee, onLogout }) {
         )}
         {tab === "users" && hr && (
           <section className={S.card}>
-            <h2>{editing ? "ویرایش پرسنل" : "افزودن پرسنل"}</h2>
+            <h2>{meta.sqlManaged ? "مدیریت حساب پرسنل" : editing ? "ویرایش پرسنل" : "افزودن پرسنل"}</h2>
+            {meta.sqlAccountManagement && manager && editing && (
+              <form className={S.form} onSubmit={e=>{
+                e.preventDefault();
+                act(async()=>{
+                  await api("/admin/users/"+editing+"/password-reset","PATCH",{password:form.password});
+                  setEditing(null);
+                  setForm(empty);
+                },"رمز عبور با موفقیت بازنشانی شد");
+              }}>
+                <label>
+                  رمز عبور موقت
+                  <input type="password" autoComplete="new-password" required minLength={8} maxLength={128}
+                    value={form.password} onChange={e=>field("password",e.target.value)}/>
+                </label>
+                <button disabled={busy}>بازنشانی رمز عبور</button>
+                <button type="button" onClick={()=>{setEditing(null);setForm(empty);}}>لغو</button>
+              </form>
+            )}
             <form
-              className={S.form}
+              hidden={Boolean(meta.sqlManaged)} className={S.form}
               onSubmit={(e) => {
                 e.preventDefault();
                 act(async () => {
@@ -376,7 +394,7 @@ export default function Admin({ employee, onLogout }) {
                           allowed(u.kind) && (
                             <>
                               <button
-                                onClick={() => {
+                                hidden={Boolean(meta.sqlManaged)} onClick={() => {
                                   setEditing(u.id);
                                   setForm({
                                     ...empty,
@@ -391,7 +409,7 @@ export default function Admin({ employee, onLogout }) {
                                 ویرایش
                               </button>
                               <button
-                                disabled={busy}
+                                hidden={Boolean(meta.sqlManaged)} disabled={busy}
                                 onClick={() => {
                                   if (
                                     confirm(
@@ -405,7 +423,13 @@ export default function Admin({ employee, onLogout }) {
                               >
                                 حذف
                               </button>
-                              <button type="button" className={u.login_blocked ? S.enableLogin : S.disableLogin} disabled={busy} onClick={()=>{
+                              {meta.sqlAccountManagement && manager && (
+  <button type="button" disabled={busy} onClick={()=>{
+    setEditing(u.id);
+    setForm(empty);
+  }}>بازنشانی رمز عبور</button>
+)}
+<button hidden={meta.sqlManaged && (!meta.sqlAccountManagement || !manager || (!u.login_blocked && u.kind!=="employee"))} type="button" className={u.login_blocked ? S.enableLogin : S.disableLogin} disabled={busy} onClick={()=>{
                                 const blocked=!u.login_blocked;
                                 if(!confirm(blocked?"ورود این کاربر مسدود شود؟ نشست‌های فعال پایان می‌یابند و سوابق حفظ می‌شوند.":"ورود این کاربر دوباره فعال شود؟"))return;
                                 act(()=>api("/admin/users/"+u.id+"/login-access","PATCH",{blocked}),blocked?"ورود کاربر غیرفعال شد":"ورود کاربر فعال شد");
@@ -424,7 +448,7 @@ export default function Admin({ employee, onLogout }) {
           <section className={S.card}>
             <h2>واحدهای سازمانی</h2>
             <form
-              className={S.addForm}
+              hidden={Boolean(meta.sqlManaged)} className={S.addForm}
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = e.currentTarget;
@@ -490,7 +514,7 @@ export default function Admin({ employee, onLogout }) {
                       </option>
                     ))}
                 </select>
-                <button disabled={busy}>تعیین مدیر</button>
+                <button disabled={busy || meta.sqlManaged}>تعیین مدیر</button>
               </form>
             ))}
           </section>
@@ -499,7 +523,7 @@ export default function Admin({ employee, onLogout }) {
           <section className={S.card}>
             <h2>نقش‌ها</h2>
             <form
-              className={S.addForm}
+              hidden={Boolean(meta.sqlManaged)} className={S.addForm}
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = e.currentTarget;

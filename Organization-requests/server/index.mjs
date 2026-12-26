@@ -447,6 +447,91 @@ const server = http.createServer(async (req, res) => {
       return response(res, 200, user(a.id));
     }
     if (a.must_change_password) fail(403, "ابتدا رمز عبور را تغییر دهید");
+    const sqlAccountPath = path.match(/^\/api\/admin\/users\/(\d+)\/(login-access|password-reset)$/);
+
+    if (versionedSql && sqlAccountPath && method === "PATCH") {
+      const bootstrap = a.kind === 'admin' &&
+        a.punch_id === 'SYSTEM-ADMIN' && !identity;
+
+      if (!bootstrap && !(a.kind === 'hr_manager' && versionedCredential))
+        fail(403,'دسترسی غیرمجاز');
+
+      const id = int(sqlAccountPath[1]);
+      const target = user(id);
+      const targetIdentity = sqlIdentity(id);
+
+      if (!target?.active || !targetIdentity ||
+          id === a.id || !roleAllowed(a,target.kind))
+        fail(403,'دسترسی غیرمجاز');
+
+      const credential = await sqlPersonnel.credentialVersioned(target.username);
+
+      if (!credential || !sqlIdentityMatches(target,targetIdentity,{
+        ...credential,IsAccountEnabled:true
+      }))
+        fail(409,'اطلاعات حساب تغییر کرده است');
+
+      const access = sqlAccountPath[2] === 'login-access';
+
+      if (access && typeof b.blocked !== 'boolean')
+        fail(400,'وضعیت ورود نامعتبر');
+
+      if (access && b.blocked && (
+        credential.RoleCode !== 'Employee' ||
+        one('SELECT id FROM departments WHERE head_user_id=?',id) ||
+        one("SELECT id FROM requests WHERE head_user_id=? AND status='pending_head'",id) ||
+        one("SELECT id FROM attendance_requests WHERE head_user_id=? AND status='pending_head'",id)
+      ))
+        fail(409,'ابتدا مدیر واحد و درخواست‌های در انتظار را تعیین تکلیف کنید');
+
+      const input = {
+        ActorBadge: bootstrap ? null : identity.badge,
+        ActorVersion: bootstrap ? null : versionedCredential.AuthVersion,
+        Bootstrap: bootstrap,
+        TargetBadge: targetIdentity.badge,
+        ExpectedVersion: credential.AuthVersion,
+        Action: access ? 'access' : 'reset'
+      };
+
+      if (access) {
+        input.Enabled = !b.blocked;
+      } else {
+        const next = await newSqlCredential(password(b.password));
+        input.NewSalt = next.Salt;
+        input.NewHash = next.PasswordHash;
+      }
+
+      if (!one(
+        'SELECT token_hash FROM sessions WHERE token_hash=? AND user_id=? AND expires_at>?',
+        hash(token),a.id,Date.now()
+      ))
+        fail(401,'لطفا وارد شوید');
+
+      const changed = await sqlPersonnel.manageAccount(input);
+
+      tx(() => {
+        if (access) {
+          if (b.blocked)
+            run('INSERT OR IGNORE INTO account_login_blocks(user_id,actor_id) VALUES (?,?)',id,a.id);
+          else
+            run('DELETE FROM account_login_blocks WHERE user_id=?',id);
+        } else {
+          run('UPDATE users SET must_change_password=1 WHERE id=?',id);
+        }
+
+        if (changed || (access && b.blocked)) {
+          run('DELETE FROM sessions WHERE user_id=?',id);
+          run('DELETE FROM password_resets WHERE user_id=?',id);
+        }
+
+        audit(a,access
+          ? (b.blocked ? 'user.login.block' : 'user.login.unblock')
+          : 'user.password.reset',id);
+      });
+
+      return response(res,200,user(id));
+    }
+
     if(sqlMode && !['GET','HEAD'].includes(method) && (/^\/api\/admin\/(users|departments|roles)(\/|$)/.test(path)||path==='/api/profile'))
       fail(409,'مدیریت اطلاعات حساب‌های متصل به SQL هنوز فعال نشده است');
     if (path === "/api/profile" && method === "PATCH") {
@@ -734,7 +819,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (path === "/api/admin/meta" && method === "GET" && hr(a))
       return response(res, 200, {
-        departments: all("SELECT * FROM departments ORDER BY name"),
+        sqlManaged: sqlMode, sqlAccountManagement: versionedSql, departments: all("SELECT * FROM departments ORDER BY name"),
         roles: all("SELECT * FROM roles ORDER BY name"),
       });
     if (path === "/api/admin/users" && method === "GET" && hr(a))

@@ -19,6 +19,13 @@ function sqlCall(mode,input={}){
 export const sqlPersonnel={
   async profiles(){return sqlCall('profiles');},
   async credential(username){return (await sqlCall('credential',{username})).credential;},
+  async manageAccount(input) {
+    const result = await sqlCall('manageAccount',input);
+    if (result.changed !== 0 && result.changed !== 1)
+      throw Error('Invalid SQL account response');
+    return result.changed === 1;
+  },
+
   async credentialVersioned(username) {
     const result = await sqlCall('credentialVersioned', {username});
 

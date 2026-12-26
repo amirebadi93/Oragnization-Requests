@@ -1,3 +1,18 @@
+IF OBJECT_ID('hr.AccountAudit','U') IS NULL
+BEGIN
+    CREATE TABLE hr.AccountAudit (
+        AuditID bigint IDENTITY PRIMARY KEY,
+        ActorBadge bigint NULL,
+        TargetBadge bigint NOT NULL,
+        Bootstrap bit NOT NULL,
+        Action varchar(10) NOT NULL,
+        Enabled bit NULL,
+        PreviousVersion bigint NOT NULL,
+        SqlLogin sysname NOT NULL DEFAULT ORIGINAL_LOGIN(),
+        CreatedAt datetime2 NOT NULL DEFAULT SYSUTCDATETIME()
+    );
+END;
+
 -- NadiaHR Phase 3.2
 -- Authentication version and controlled account mutations.
 -- Deploy only after isolated testing and explicit approval.
@@ -156,9 +171,13 @@ BEGIN
             WHERE BadgeNumber = @TargetBadge;
         END;
 
-        COMMIT TRANSACTION;
+        INSERT INTO hr.AccountAudit
+    (ActorBadge,TargetBadge,Bootstrap,Action,Enabled,PreviousVersion)
+VALUES
+    (@ActorBadge,@TargetBadge,@Bootstrap,@Action,@Enabled,@ExpectedVersion);
 
-        SELECT 1 AS changed;
+COMMIT TRANSACTION;
+SELECT 1 AS changed;
     END TRY
     BEGIN CATCH
         IF XACT_STATE() <> 0
