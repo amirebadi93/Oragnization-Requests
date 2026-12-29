@@ -219,3 +219,95 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+
+/* NADIAHR_V12_ATTENDANCE_WARNING_READABILITY */
+@media screen {
+  .heading p,
+  .metric small,
+  .monthbar small {
+    color: #64798b !important;
+  }
+
+  /* Provisional absence / attendance warning: champagne background, dark ink. */
+  .warning {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 14px 17px !important;
+    color: #674f2c !important;
+    background: linear-gradient(135deg, rgba(255,250,240,.98), rgba(248,240,224,.97)) !important;
+    border: 1px solid rgba(190,157,101,.72) !important;
+    border-radius: 12px !important;
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    line-height: 2 !important;
+    opacity: 1 !important;
+    box-shadow: 0 7px 20px rgba(63,49,26,.055) !important;
+  }
+
+  /* The current-month information line was also using low-contrast pale text. */
+  .info {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    gap: 9px 12px !important;
+    padding: 12px 14px !important;
+    color: #50677b !important;
+    background: rgba(255,255,255,.78) !important;
+    border: 1px solid rgba(190,157,101,.38) !important;
+    border-radius: 12px !important;
+    font-size: 13px !important;
+    line-height: 1.9 !important;
+  }
+  .info > span {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 5px 9px !important;
+    color: #40596d !important;
+    background: rgba(239,246,244,.88) !important;
+    border: 1px solid rgba(190,157,101,.24) !important;
+    border-radius: 8px !important;
+  }
+
+  .metric {
+    color: #263b52 !important;
+    background: rgba(255,255,255,.84) !important;
+    border: 1px solid rgba(190,157,101,.38) !important;
+    border-radius: 13px !important;
+    box-shadow: 0 8px 22px rgba(26,48,70,.05) !important;
+  }
+  .metric p { color: #64798b !important; }
+  .metric h2 { color: #148f84 !important; }
+  .metric small { color: #687b8b !important; }
+
+  .graceHead strong { color: #148f84 !important; }
+  .track { background: rgba(44,76,88,.13) !important; }
+  .track div { background: linear-gradient(90deg, #58cabb, #148f84) !important; }
+
+  .detail {
+    color: #40596d !important;
+    background: rgba(255,255,255,.84) !important;
+    border: 1px solid rgba(190,157,101,.42) !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+  }
+  .detail h3,
+  .detail h4 { color: #148f84 !important; }
+  .detail p { color: #536a7c !important; line-height: 1.9 !important; }
+
+  .arrow,
+  .detailButton {
+    color: #138f85 !important;
+    background: rgba(255,255,255,.78) !important;
+    border: 1px solid rgba(190,157,101,.62) !important;
+    border-radius: 10px !important;
+  }
+  .arrow:hover:not(:disabled),
+  .detailButton:hover {
+    color: #087e78 !important;
+    background: rgba(77,199,183,.12) !important;
+  }
+}
+

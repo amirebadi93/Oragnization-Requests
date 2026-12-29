@@ -1255,3 +1255,103 @@ p.leaveOverlapWarning { color: #f1ca82; }
     min-height: 50px !important;
   }
 }
+
+
+
+/* NADIAHR_V12_MY_REQUESTS_ACTION_SPACING_AND_DAILY_NOTICE */
+@media screen {
+  /* Do not leave an empty CSS-grid column when a request has no Print/Edit action. */
+  .personalRequestsTable th:last-child,
+  .personalRequestsTable td:last-child {
+    width: 300px !important;
+    min-width: 300px !important;
+    padding-inline: 10px !important;
+    text-align: center !important;
+  }
+  .requestRowActions {
+    display: flex !important;
+    grid-template-columns: none !important;
+    grid-template-rows: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-flow: row wrap !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    direction: rtl !important;
+  }
+  .requestRowActions > button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 8px 11px !important;
+    white-space: nowrap !important;
+  }
+  .requestDetailsButton { min-width: 126px !important; }
+  .requestEditButton,
+  .requestWithdrawButton,
+  .requestPrintButton { min-width: 58px !important; }
+  .requestWithdrawButton {
+    color: #785b30 !important;
+    background: rgba(250,243,228,.98) !important;
+    border: 1px solid rgba(190,157,101,.72) !important;
+  }
+  .requestWithdrawButton:hover:not(:disabled) {
+    color: #60451f !important;
+    background: rgba(244,231,205,.98) !important;
+  }
+
+  /* Daily leave calculation note spans both form columns and reads as a notice. */
+  .requestform > .notice {
+    grid-column: 1 / -1 !important;
+    align-self: stretch !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 2px 0 4px !important;
+    padding: 13px 16px !important;
+    color: #684f2b !important;
+    background: linear-gradient(135deg, rgba(255,250,240,.98), rgba(248,241,227,.96)) !important;
+    border: 1px solid rgba(190,157,101,.64) !important;
+    border-radius: 11px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    line-height: 1.9 !important;
+    box-shadow: 0 6px 18px rgba(63,49,26,.05) !important;
+  }
+
+  /* Inline attendance-request details opened from My Requests. */
+  .attendanceDetails {
+    color: #263b52 !important;
+    background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(248,244,235,.94)) !important;
+    border: 1px solid rgba(190,157,101,.58) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 14px 36px rgba(30,49,61,.08) !important;
+  }
+  .attendanceDetails :is(h2,h3,h4) { color: #203f56 !important; }
+  .attendanceDetails p { color: #536a7c !important; line-height: 1.9 !important; }
+  .attendanceDetails h3,
+  .attendanceDetails h4 {
+    padding-bottom: 8px !important;
+    border-bottom: 1px solid rgba(190,157,101,.42) !important;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .personalRequestsTable th:last-child,
+  .personalRequestsTable td:last-child {
+    width: 250px !important;
+    min-width: 250px !important;
+    padding-inline: 8px !important;
+  }
+  .requestRowActions { gap: 6px !important; }
+  .requestDetailsButton { min-width: 112px !important; }
+  .requestEditButton,
+  .requestWithdrawButton,
+  .requestPrintButton { min-width: 54px !important; }
+}
+

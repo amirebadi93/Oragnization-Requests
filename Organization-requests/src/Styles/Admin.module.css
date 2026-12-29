@@ -891,3 +891,290 @@
   -webkit-backdrop-filter: blur(10px) saturate(125%);
   backdrop-filter: blur(10px) saturate(125%);
 }
+
+
+
+/* NADIAHR_V12_REQUEST_DETAILS_LIGHT_GLASS_FIX
+   Admin workspace + shared request-details dialog. CSS only. */
+@media screen {
+  .workspace {
+    color: #263b52 !important;
+    background: #f5f2eb !important;
+  }
+
+  .workspace .shell {
+    color: #263b52 !important;
+    color-scheme: light !important;
+    background: #f7f4ed url(../assets/nadiahr-background.png) center / cover no-repeat !important;
+  }
+
+  .workspace .shell > .card {
+    color: #263b52 !important;
+    color-scheme: light !important;
+    background: linear-gradient(135deg, rgba(255,255,255,.91), rgba(247,250,248,.84) 58%, rgba(248,241,228,.86)) !important;
+    border: 1px solid rgba(190,157,101,.52) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 16px 42px rgba(27,48,64,.09), inset 0 1px 0 rgba(255,255,255,.94) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+    backdrop-filter: blur(22px) saturate(145%) !important;
+  }
+
+  .workspace .shell .card,
+  .workspace .shell .roleCard,
+  .workspace .shell .metric,
+  .workspace .shell .detailGrid > div,
+  .workspace .shell .historyItem {
+    color: #263b52 !important;
+    background: rgba(255,255,255,.82) !important;
+    border-color: rgba(190,157,101,.38) !important;
+  }
+
+  .workspace .shell :is(h1,h2,h3,h4,th,td,label,p,small) {
+    color: #344b60;
+  }
+
+  .workspace .shell .header {
+    color: #263b52 !important;
+    background: rgba(255,255,255,.58) !important;
+    border-color: rgba(190,157,101,.42) !important;
+  }
+  .workspace .shell .header h1,
+  .workspace .shell .card h2 { color: #20364b !important; }
+  .workspace .shell .header small { color: #138f85 !important; }
+
+  .workspace .shell input:not([type="checkbox"]):not([type="radio"]),
+  .workspace .shell select,
+  .workspace .shell textarea {
+    box-sizing: border-box !important;
+    min-height: 46px !important;
+    color: #263b52 !important;
+    color-scheme: light !important;
+    background-color: rgba(255,255,255,.97) !important;
+    border: 1px solid rgba(190,157,101,.62) !important;
+    border-radius: 11px !important;
+  }
+
+  .workspace .shell select,
+  .workspace .shell select.reviewSelect {
+    height: 46px !important;
+    min-height: 46px !important;
+    padding-block: 0 !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+  }
+
+  .workspace .shell .actions select.reviewSelect {
+    width: auto !important;
+    min-width: 136px !important;
+    border: 1px solid rgba(190,157,101,.68) !important;
+    border-radius: 11px !important;
+    color: #263b52 !important;
+    background-color: rgba(255,255,255,.97) !important;
+    box-shadow: 0 4px 14px rgba(27,48,64,.06) !important;
+  }
+
+  .workspace .shell button {
+    color: #f5fffd !important;
+    background: linear-gradient(135deg, #15988e, #087e78) !important;
+    border: 1px solid rgba(190,157,101,.55) !important;
+    border-radius: 10px !important;
+  }
+  .workspace .shell button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #26aa9e, #0b887f) !important;
+  }
+
+  .workspace .shell .table th {
+    color: #344b60 !important;
+    background: rgba(242,237,226,.96) !important;
+    border-color: rgba(190,157,101,.36) !important;
+  }
+  .workspace .shell .table td {
+    color: #344b60 !important;
+    border-color: rgba(190,157,101,.28) !important;
+  }
+
+  /* Report selection cards and native checkboxes. */
+  .workspace .shell .people,
+  .workspace .shell .peopleList label,
+  .workspace .shell .check {
+    color: #344b60 !important;
+    background: rgba(255,255,255,.88) !important;
+    border: 1px solid rgba(190,157,101,.42) !important;
+    border-radius: 10px !important;
+  }
+  .workspace .shell input[type="checkbox"],
+  .workspace .shell input[type="radio"] {
+    accent-color: #27a99c !important;
+    color-scheme: light !important;
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Request-details overlay and modal, including employee My Requests. */
+  .detailOverlay {
+    box-sizing: border-box !important;
+    padding: clamp(10px, 2vw, 24px) !important;
+    background: rgba(15,29,42,.58) !important;
+    -webkit-backdrop-filter: blur(9px) saturate(120%) !important;
+    backdrop-filter: blur(9px) saturate(120%) !important;
+  }
+  .detailDialog {
+    box-sizing: border-box !important;
+    width: min(940px, 100%) !important;
+    max-height: min(90vh, calc(100dvh - 24px)) !important;
+    overflow: auto !important;
+    color: #263b52 !important;
+    color-scheme: light !important;
+    background: linear-gradient(145deg, rgba(255,255,255,.985), rgba(248,245,237,.98)) !important;
+    border: 1px solid rgba(190,157,101,.68) !important;
+    border-radius: 18px !important;
+    padding: clamp(16px, 2vw, 26px) !important;
+    box-shadow: 0 24px 72px rgba(13,28,42,.26), inset 0 1px 0 rgba(255,255,255,.96) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
+    backdrop-filter: blur(24px) saturate(145%) !important;
+  }
+  .detailDialog .sectionTitle {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    margin: 0 0 18px !important;
+    padding: 0 0 14px !important;
+    color: #20364b !important;
+    background: transparent !important;
+    border-bottom: 1px solid rgba(190,157,101,.52) !important;
+  }
+  .detailDialog .sectionTitle h2 {
+    margin: 0 !important;
+    color: #20364b !important;
+    font-size: clamp(18px, 2vw, 22px) !important;
+    line-height: 1.65 !important;
+  }
+  .detailDialog .detailHeaderActions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+  }
+  .detailDialog .detailGrid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)) !important;
+    gap: 12px !important;
+    margin: 0 0 18px !important;
+  }
+  .detailDialog .detailGrid > div {
+    min-width: 0 !important;
+    min-height: 76px !important;
+    padding: 14px 15px !important;
+    color: #263b52 !important;
+    background: rgba(255,255,255,.88) !important;
+    border: 1px solid rgba(190,157,101,.44) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 5px 16px rgba(28,48,64,.04) !important;
+  }
+  .detailDialog .detailGrid dt {
+    color: #687b8b !important;
+    margin-bottom: 7px !important;
+    font-size: 12px !important;
+  }
+  .detailDialog .detailGrid dd {
+    color: #263f56 !important;
+    font-size: 14px !important;
+    font-weight: 650 !important;
+    line-height: 1.85 !important;
+    overflow-wrap: anywhere !important;
+  }
+  .detailDialog .metrics {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)) !important;
+    gap: 12px !important;
+    margin: 18px 0 !important;
+  }
+  .detailDialog .metric {
+    padding: 17px !important;
+    color: #263b52 !important;
+    background: linear-gradient(135deg, rgba(255,255,255,.94), rgba(247,243,233,.92)) !important;
+    border: 1px solid rgba(190,157,101,.50) !important;
+    border-radius: 13px !important;
+  }
+  .detailDialog .metric p { color: #64798a !important; margin: 0 0 8px !important; }
+  .detailDialog .metric strong { color: #087f78 !important; line-height: 1.8 !important; }
+  .detailDialog .historyItem {
+    margin-top: 12px !important;
+    padding: 15px 16px !important;
+    color: #344b60 !important;
+    background: rgba(255,255,255,.88) !important;
+    border: 1px solid rgba(190,157,101,.42) !important;
+    border-radius: 12px !important;
+  }
+  .detailDialog .historyItem :is(h3,h4,strong) { color: #203f56 !important; }
+  .detailDialog .historyItem p { color: #536a7c !important; line-height: 1.9 !important; }
+  .detailDialog .decision {
+    margin-top: 20px !important;
+    padding-top: 16px !important;
+    border-top: 1px solid rgba(190,157,101,.48) !important;
+  }
+  .detailDialog .decision label { color: #40596d !important; }
+  .detailDialog .decision textarea {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    color: #263b52 !important;
+    background: #fff !important;
+    border: 1px solid rgba(190,157,101,.66) !important;
+    border-radius: 11px !important;
+  }
+  .detailDialog .actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    margin-top: 14px !important;
+  }
+  .detailDialog .closeDetails,
+  .detailDialog .decision button {
+    min-height: 42px !important;
+    color: #f5fffd !important;
+    background: linear-gradient(135deg, #15988e, #087e78) !important;
+    border: 1px solid rgba(190,157,101,.58) !important;
+    border-radius: 10px !important;
+  }
+  .detailDialog .lifecycleNotice {
+    color: #684f2b !important;
+    background: rgba(250,244,231,.98) !important;
+    border: 1px solid rgba(190,157,101,.62) !important;
+    border-radius: 11px !important;
+    padding: 12px 15px !important;
+    line-height: 1.9 !important;
+  }
+  .detailDialog .error,
+  .detailDialog [role="alert"] {
+    color: #873e43 !important;
+    background: rgba(255,241,239,.97) !important;
+    border: 1px solid rgba(194,111,111,.42) !important;
+    border-radius: 11px !important;
+    padding: 11px 14px !important;
+    line-height: 1.9 !important;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .detailDialog {
+    max-height: calc(100dvh - 16px) !important;
+    padding: 14px !important;
+    border-radius: 14px !important;
+  }
+  .detailDialog .sectionTitle {
+    position: sticky !important;
+    top: -14px !important;
+    z-index: 3 !important;
+    padding: 10px 0 12px !important;
+    background: rgba(255,253,248,.98) !important;
+  }
+  .detailDialog .detailGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .detailDialog .detailGrid > div { padding: 11px !important; }
+}
+

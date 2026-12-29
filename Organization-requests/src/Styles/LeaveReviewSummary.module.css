@@ -274,3 +274,70 @@
     gap: 8px;
   }
 }
+
+
+
+/* NADIAHR_V12_LEAVE_REVIEW_SUMMARY_LIGHT_GLASS */
+@media screen {
+  .summary { color: #344b60 !important; gap: 22px !important; }
+  .section {
+    min-width: 0;
+    padding: 15px;
+    background: rgba(255,255,255,.62);
+    border: 1px solid rgba(190,157,101,.34);
+    border-radius: 14px;
+  }
+  .heading h3,
+  .heading bdi { color: #203f56 !important; }
+  .heading > span { color: #687b8b !important; }
+
+  .allocation,
+  .usageCard,
+  .history {
+    color: #344b60 !important;
+    background: rgba(255,255,255,.90) !important;
+    border: 1px solid rgba(190,157,101,.46) !important;
+    border-radius: 11px !important;
+    box-shadow: 0 5px 16px rgba(28,48,64,.035) !important;
+  }
+  .allocation > span,
+  .allocation small,
+  .usageCard span,
+  .usageCard small { color: #687b8b !important; }
+  .allocation strong,
+  .usageCard strong { color: var(--allocation-color, #087f78) !important; }
+  .paid { --allocation-color: #087f78; }
+  .sick { --allocation-color: #527da8; }
+  .unpaid { --allocation-color: #98713c; }
+  .extra { --allocation-color: #7866a8; }
+  .allocation.zero strong { color: #8996a1 !important; }
+
+  .explanation { color: #5f7385 !important; }
+  .step:not(:last-child)::after { background: rgba(190,157,101,.58) !important; }
+  .approved {
+    color: #087f78 !important;
+    background: rgba(77,199,183,.13) !important;
+    border-color: rgba(77,160,148,.42) !important;
+  }
+  .rejected {
+    color: #9b424a !important;
+    background: rgba(185,75,84,.09) !important;
+    border-color: rgba(185,75,84,.32) !important;
+  }
+  .stepHeader strong { color: #263f56 !important; }
+  .approvedText { color: #087f78 !important; }
+  .rejectedText { color: #9b424a !important; }
+  .metadata { color: #687b8b !important; }
+  .history .note {
+    color: #536a7c !important;
+    border-top-color: rgba(190,157,101,.46) !important;
+  }
+  .empty {
+    color: #687b8b !important;
+    background: rgba(255,255,255,.72) !important;
+    border-color: rgba(190,157,101,.62) !important;
+  }
+  .usageBreakdown { color: #536a7c !important; }
+  .usageBreakdown bdi { color: #087f78 !important; }
+}
+

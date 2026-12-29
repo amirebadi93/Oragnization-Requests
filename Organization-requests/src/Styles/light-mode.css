@@ -709,3 +709,40 @@ body .rmdp-day.rmdp-selected span:not(.highlight) {
 }
 
 /* NADIAHR LIGHT MODE V1.2 END */
+
+
+
+/* NADIAHR_V12_SINGLE_SELECT_ARROW_AND_REPORT_CHECKBOXES */
+@media screen {
+  /* The custom turquoise chevron is the only visible select arrow. */
+  #root select:not([multiple]) {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    box-sizing: border-box !important;
+    min-height: 46px !important;
+    height: 46px !important;
+  }
+
+  /* Native report checkboxes: turquoise tick, light control surface. */
+  #root [class*="_workspace_"] input[type="checkbox"],
+  #root [class*="_peopleList_"] input[type="checkbox"],
+  #root [class*="_check_"] input[type="checkbox"] {
+    accent-color: #27a99c !important;
+    color-scheme: light !important;
+    appearance: auto !important;
+    -webkit-appearance: auto !important;
+    width: 16px !important;
+    height: 16px !important;
+    min-height: 16px !important;
+    cursor: pointer;
+  }
+
+  #root [class*="_peopleList_"] label,
+  #root [class*="_check_"] {
+    color: #344b60 !important;
+    background: rgba(255,255,255,.88) !important;
+    border: 1px solid rgba(190,157,101,.42) !important;
+    border-radius: 10px !important;
+  }
+}
+
