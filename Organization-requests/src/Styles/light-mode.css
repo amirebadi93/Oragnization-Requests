@@ -1,0 +1,288 @@
+/* NADIA HR — LIGHT MODE
+   Source-controlled design layer. Loaded after global.css.
+   Preserves application logic, routes, forms, and data behavior.
+*/
+
+:root {
+  color-scheme: light;
+  --background-color: #f4f7fa;
+  --surface-color: rgba(255,255,255,.88);
+  --primary-color: #35ad9f;
+  --text-color: #20334a;
+  --secondary-text-color: #68798d;
+  --border-color: rgba(40,66,91,.13);
+  --gold-color: #b59b68;
+  --nadia-navy: #111b29;
+  --nadia-teal: #4dc7b7;
+  --nadia-ink: #20334a;
+  --nadia-muted: #68798d;
+  --nadia-line: rgba(40,66,91,.14);
+  --nadia-glass: rgba(255,255,255,.78);
+}
+
+html, body, #root {
+  min-height: 100%;
+  background: #f4f7fa;
+  color: var(--nadia-ink);
+  color-scheme: light;
+}
+
+/* Keep the photographic backdrop behind the employee workspace. */
+#root [class*="_employee_"],
+#root [class*="_workspace_"] {
+  background-color: #edf2f6;
+  color: var(--nadia-ink);
+}
+#root [class*="_employeemain_"],
+#root [class*="_shell_"] {
+  background-color: transparent;
+  color: var(--nadia-ink);
+}
+
+/* Employee header, headings, labels and supporting copy. */
+#root [class*="_header_"],
+#root [class*="_page_"],
+#root [class*="_page_"] h1,
+#root [class*="_page_"] h2,
+#root [class*="_page_"] h3,
+#root [class*="_requestform_"] label,
+#root [class*="_form_"] label,
+#root [class*="_alignedForm_"] label,
+#root [class*="_addForm_"] label {
+  color: #263b52;
+}
+#root [class*="_header_"] {
+  border-color: var(--nadia-line);
+}
+
+/* White glass cards: no grey fills or heavy black surfaces. */
+#root [class*="_welcome_"],
+#root [class*="_card_"],
+#root [class*="_metric_"],
+#root [class*="_balanceCards_"] > div,
+#root [class*="_roleCard_"],
+#root [class*="_reviewPanel_"],
+#root [class*="_people_"],
+#root [class*="_history_"],
+#root [class*="_reviewSection_"] {
+  color: var(--nadia-ink);
+  background: rgba(255,255,255,.78);
+  border: 1px solid rgba(181,155,104,.22);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(26,48,70,.055), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+}
+#root [class*="_welcome_"] p,
+#root [class*="_cards_"] h2,
+#root [class*="_balanceCards_"] h2,
+#root [class*="_metric_"] strong {
+  color: #238f84;
+}
+#root [class*="_welcome_"] span,
+#root [class*="_card_"] p,
+#root [class*="_notice_"],
+#root [class*="_secondary_"],
+#root [class*="_metric_"] small,
+#root [class*="_peopleList_"] small {
+  color: #68798d;
+}
+
+/* Luxury navy sidebar retained, with stronger frosted-glass treatment. */
+#root [class*="_sidebar_"] {
+  color: #f4f8fc;
+  background: linear-gradient(145deg, rgba(17,27,41,.82), rgba(14,29,43,.76));
+  border-inline-start: 1px solid rgba(255,255,255,.13);
+  box-shadow: -16px 0 42px rgba(13,28,44,.13), inset 1px 0 0 rgba(255,255,255,.045);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  backdrop-filter: blur(28px) saturate(155%);
+}
+#root [class*="_sidebarlink_"],
+#root [class*="_sidebarlogout_"] { color: #edf4f8; }
+#root [class*="_sidebarlabel_"],
+#root [class*="_sidebarfooter_"] p { color: #c4d0dc; }
+#root [class*="_sidebarlink_"]:hover { background: rgba(255,255,255,.08); }
+#root [class*="_active_"] { color: #8ce9dc; }
+#root [class*="_sidebarlogotext_"] h4 { color: #fff; }
+#root [class*="_sidebarlogotext_"] p { color: #75dfd1; }
+
+/* Global native selects. The popup itself remains browser-controlled in
+   browsers without customizable-select support; no fake popup behavior. */
+#root select:not([multiple]) {
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  color: #263b52;
+  color-scheme: light;
+  background-color: rgba(255,255,255,.97);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23279e91' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 15px 15px;
+  background-position: left 13px center;
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 10px;
+  padding: 9px 13px 9px 40px;
+  font: inherit;
+  line-height: 1.7;
+  text-align: right;
+  box-shadow: 0 3px 12px rgba(20,35,55,.04);
+}
+#root select:not([multiple]):dir(ltr) {
+  background-position: right 13px center;
+  padding: 9px 40px 9px 13px;
+  text-align: left;
+}
+#root select:not([multiple]):focus-visible {
+  outline: none;
+  border-color: #279e91;
+  box-shadow: 0 0 0 3px rgba(77,199,183,.14);
+}
+#root select option {
+  color: #263b52;
+  background: #fff;
+}
+#root input:not([type=checkbox]):not([type=radio]),
+#root textarea {
+  color: #263b52;
+  color-scheme: light;
+  background: rgba(255,255,255,.96);
+  border-color: rgba(60,83,105,.22);
+}
+#root input::placeholder,
+#root textarea::placeholder { color: #8997a7; opacity: 1; }
+
+/* Jalali date input and calendar trigger share one 44px control geometry. */
+#root [class*="_dateinputwrap_"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+#root [class*="_datepickerinput_"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding-inline-start: 48px !important;
+  padding-inline-end: 12px !important;
+  color: #263b52;
+  background: rgba(255,255,255,.97);
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 10px;
+}
+#root [class*="_calendarbutton_"] {
+  position: absolute;
+  inset-inline-start: 5px;
+  inset-inline-end: auto;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  color: #218f83;
+  background: rgba(77,199,183,.09);
+  border: 1px solid rgba(77,199,183,.2);
+  border-radius: 8px;
+}
+#root [class*="_calendarbutton_"] svg { display:block; width:18px; height:18px; margin:0; }
+#root [class*="_calendarbutton_"]:hover { background: rgba(77,199,183,.18); }
+
+/* Custom time picker: white glass panel, teal active value, aligned trigger. */
+#root [class*="_field_"] { position: relative; min-width: 0; }
+#root [class*="_field_"] [class*="_input_"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding-inline-start: 46px;
+  color: #263b52;
+  background: rgba(255,255,255,.97);
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 10px;
+}
+#root [class*="_field_"] [class*="_trigger_"] {
+  position: absolute;
+  inset-inline-start: 5px;
+  inset-inline-end: auto;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  color: #218f83;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+#root [class*="_popup_"] {
+  color: #263b52;
+  background: rgba(255,255,255,.97);
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(20,35,55,.14);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+#root [class*="_option_"] { color: #35495d; }
+#root [class*="_option_"]:hover,
+#root [class*="_option_"][aria-selected="true"] {
+  color: #137e73;
+  background: #e5f7f3;
+}
+
+/* Calendar popover */
+body .rmdp-wrapper {
+  color: #263b52;
+  color-scheme: light;
+  background: rgba(255,255,255,.98);
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(20,35,55,.14);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+body .rmdp-week-day { color: #218f83; }
+body .rmdp-day.rmdp-selected span:not(.highlight) { color:#fff; background:#278f84; }
+
+/* Report filters: preserve their source grid; only improve person selector. */
+#root [class*="_peopleList_"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+}
+#root [class*="_peopleList_"] label,
+#root [class*="_check_"] {
+  color: #344a60;
+  background: rgba(255,255,255,.74);
+  border: 1px solid rgba(60,83,105,.14);
+  border-radius: 9px;
+}
+#root [class*="_peopleList_"] input,
+#root [class*="_check_"] input { accent-color: #35ad9f; }
+
+/* Tables and report cards */
+#root table th { color: #42576d; background: rgba(240,245,248,.9); }
+#root table td { color: #35495d; border-color: rgba(60,83,105,.13); }
+#root [class*="_table_"] { border-color: rgba(60,83,105,.15); }
+#root [class*="_notice_"] { color: #745b2e; background: rgba(181,155,104,.09); border-color: rgba(181,155,104,.35); }
+
+/* Responsive layouts are left to their existing component modules. */
+@media (max-width: 600px) {
+  #root [class*="_calendarbutton_"] { width:34px; height:34px; min-width:34px; min-height:34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root select, #root button { transition:none !important; }
+}
