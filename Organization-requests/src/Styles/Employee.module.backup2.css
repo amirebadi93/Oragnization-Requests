@@ -1,0 +1,982 @@
+.employee {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  background-color: transparent;
+  color: #f1f4f9;
+  direction: rtl;
+  font-family: var(--font-persian, "IRANYekan", sans-serif);
+}
+.employeemain {
+  flex: 1;
+  min-width: 0;
+  padding: 0 32px 32px;
+  background: url(../assets/nadiahr-background.png);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.header {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #263545;
+  color: #a0adbf;
+  font-size: 13px;
+}
+
+.headeridentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.menubutton {
+  display: none;
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 28px;
+}
+.page h1 {
+  font-size: 25px;
+  margin: 0;
+}
+.page h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.page p {
+  margin: 0;
+}
+.welcome,
+.card {
+  background-color: transparent;
+  backdrop-filter: blur(8px);
+  border: 1px solid #263545;
+  border-radius: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.welcome p {
+  color: #4dc7b7;
+  font-size: 12px;
+}
+.welcome span,
+.card p,
+.notice {
+  color: #a0adbf;
+  font-size: 13px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.cards h2 {
+  color: #4dc7b7;
+  font-size: 28px;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.primarybutton,
+.secondarybutton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px solid #4dc7b7;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.primarybutton:hover,
+.secondarybutton:hover {
+  cursor: pointer;
+  background-color: #4dc7b7;
+  color: #080c12;
+}
+.primarybutton {
+  background-color: transparent;
+  color: #4dc7b7;
+}
+.secondarybutton {
+  background-color: transparent;
+  color: #4dc7b7;
+}
+.requestform {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.requestform label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: #a0adbf;
+}
+.requestform label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.requestform input,
+.requestform select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  border-radius: 0;
+  background-color: transparent;
+  color: #f1f4f9;
+  padding: 10px;
+  font: inherit;
+  border-radius: 10px;
+}
+
+.requestform label::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 100%;
+  height: 1px;
+  background-color: #293848;
+}
+
+.requestform label::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 0;
+  height: 2px;
+  background-color: #4dc7b7;
+  transition: width 0.35s ease;
+  z-index: 1;
+}
+
+.requestform label:focus-within::before {
+  width: 100%;
+}
+
+.requestform label:focus-within::after {
+  background-color: #4dc7b7;
+}
+.requestform button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.employee :is(button, a, select):focus-visible {
+  outline-offset: 2px;
+}
+.tablewrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.table th,
+.table td {
+  padding: 12px;
+  border-bottom: 1px solid #293848;
+}
+.table th {
+  color: #a0adbf;
+  font-weight: 400;
+}
+.datefield {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dateinputwrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.datepickercontainer {
+  width: 100%;
+}
+
+.datepickerinput {
+  width: 100% !important;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background-color: transparent;
+  color: #f1f4f9;
+  padding: 10px 44px 10px 10px !important;
+  font: inherit;
+  border-radius: 10px;
+}
+
+.datepickerinput::placeholder {
+  color: #a0adbf;
+}
+
+.calendarbutton {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: #4dc7b7;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.calendarbutton svg {
+  width: 18px;
+  height: 18px;
+}
+
+.calendarbutton:hover {
+  background: #4dc7b714;
+}
+
+.calendarbutton:active {
+  scale: 0.96;
+}
+
+:global(.rmdp-wrapper),
+:global(.rmdp-calendar),
+:global(.rmdp-header),
+:global(.rmdp-day-picker) {
+  font-family: var(--font-persian, "IRANYekan", sans-serif);
+}
+
+:global(.rmdp-container) {
+  width: 100%;
+}
+@media (max-width: 1024px) {
+  .employeemain {
+    padding: 0 24px 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .employeemain {
+    width: 100%;
+    padding: 0 16px 24px;
+  }
+  .header {
+    min-height: 62px;
+    font-size: 12px;
+  }
+  .menubutton {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    background: #111b29;
+    border: 1px solid #293848;
+    border-radius: 6px;
+    color: #4dc7b7;
+    cursor: pointer;
+  }
+  .menubutton svg {
+    width: 22px;
+    height: 22px;
+  }
+  .page {
+    padding-top: 20px;
+    gap: 16px;
+  }
+  .page h1 {
+    font-size: 21px;
+  }
+  .welcome,
+  .card {
+    padding: 16px;
+  }
+  .cards {
+    gap: 10px;
+  }
+  .requestform {
+    grid-template-columns: 1fr;
+  }
+  .requestform input,
+  .requestform select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.primarybutton,
+.secondarybutton {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    scale 0.15s ease;
+}
+.primarybutton:not(:disabled):active,
+.secondarybutton:not(:disabled):active {
+  scale: 0.96;
+}
+@media (prefers-reduced-motion: reduce) {
+  .primarybutton,
+  .secondarybutton {
+    transition: none;
+  }
+  .primarybutton:not(:disabled):active,
+  .secondarybutton:not(:disabled):active {
+    scale: 1;
+  }
+}
+
+.balanceCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.balanceCards h2 {
+  font-size: clamp(16px, 1.5vw, 25px);
+  color: #4dc7b7;
+  line-height: 1.6;
+}
+.balanceCards > div {
+  background: #101820aa;
+  min-width: 0;
+}
+.balanceCards > div:first-child {
+  border-color: #37636a;
+  background: #17343b55;
+}
+@media (max-width: 1000px) {
+  .balanceCards {
+    grid-template-columns: 1fr;
+  }
+}
+
+.attendanceForm textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 10px;
+  background: #101820;
+  border: 1px solid #293848;
+  color: #f1f4f9;
+  font: inherit;
+  border-radius: 8px;
+  resize: vertical;
+}
+.attendanceSelect {
+  appearance: base-select;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 14px 10px 42px;
+  border: none;
+  border-bottom: 1px solid #354657;
+  border-radius: 0px;
+  background-color: transparent;
+
+  background-position:
+    left 18px center,
+    left 12px center;
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-repeat: no-repeat;
+  color: #f1f4f9;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.attendanceSelect:hover {
+  border: none;
+  border-bottom: 1px solid #4dc7b7;
+
+  /* background-color: #203142; */
+}
+.attendanceSelect:focus-visible {
+  border: none;
+  border-bottom: 1px solid #4dc7b7;
+  outline: none;
+  outline-offset: 2px;
+}
+.attendanceSelect option {
+  background: transparent;
+  border: none;
+  /* border-bottom: 1px solid white; */
+  outline: none;
+  padding: 8px;
+  color: #f1f4f9;
+  background-color: transparent;
+  cursor: pointer;
+  border-radius: 8PX;
+}
+.attendanceSelect option:hover {
+  background-color: #4dc7b7;
+  color: #080c12;
+}
+.attendanceSelect::picker(select) {
+  appearance: base-select;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  border: none;
+  outline: none;
+  border-radius: 8px;
+  padding: 5px;
+  margin-top: 6px;
+  border: 1px solid #4dc7b7;
+}
+.attendanceDetails {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.attendanceDetails input,
+.attendanceDetails textarea,
+.attendanceDetails select {
+  font: inherit;
+  color: inherit;
+  background: TRANSPARENT;
+  border: 1px solid #53677d;
+  padding: 8px;
+  border-radius: 6px;
+  max-width: 100%;
+}
+
+.reviewPanel {
+  width: min(100%, 960px);
+  margin: 18px auto;
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+  background: #111b26;
+  border: 1px solid #344757;
+  border-radius: 16px;
+  color: #eef4fa;
+  box-sizing: border-box;
+}
+.reviewHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #344757;
+  padding-bottom: 16px;
+}
+.reviewHeader > div {
+  flex: 1;
+  min-width: 160px;
+}
+.reviewHeader h2 {
+  margin: 6px 0 0;
+  font-size: 20px;
+}
+.reviewPanel small {
+  color: #b0becd;
+  font-size: 12px;
+}
+.reviewStatus {
+  background: #233b43;
+  color: #a6e4da;
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-size: 12px;
+}
+.reviewClose {
+  font-size: 22px;
+  background: transparent;
+  color: #e0e9f2;
+  border: 1px solid #425568;
+  border-radius: 8px;
+  padding: 2px 12px;
+  cursor: pointer;
+}
+.reviewGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.reviewGrid > div {
+  background: #192735;
+  padding: 14px;
+  border: 1px solid #304354;
+  border-radius: 9px;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.reviewSection {
+  border: 1px solid #304354;
+  background: #15212e;
+  padding: 16px;
+  border-radius: 10px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reviewSection h3 {
+  margin: 0;
+  font-size: 15px;
+  color: #a6e4da;
+}
+.reviewSection p {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.9;
+}
+.reviewColumns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.reviewLine,
+.reviewHistory {
+  border-bottom: 1px solid #304354;
+  padding: 8px 0;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.reviewHistory {
+  flex-direction: column;
+}
+.reviewSection label {
+  display: grid;
+  gap: 8px;
+  color: #d9e3ed;
+}
+.reviewSection textarea,
+.reviewSection input {
+  box-sizing: border-box;
+  width: 100%;
+  background: trabsparent;
+  color: #f1f4f9;
+  border: 1px solid #53677d;
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+}
+.reviewSection textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+.reviewActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.reviewActions button {
+  border-radius: 8px;
+  padding: 10px 20px;
+  font: inherit;
+  cursor: pointer;
+}
+.reviewActions .reviewApprove {
+  background: #226b60;
+  color: #fff;
+  border: 1px solid #4dc7b7;
+}
+.reviewActions .reviewReject {
+  background: #43232b;
+  color: #ffc2cb;
+  border: 1px solid #95515d;
+}
+.reviewActions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.reviewPanel > button {
+  justify-self: start;
+}
+@media (max-width: 700px) {
+  .reviewPanel {
+    padding: 14px;
+  }
+  .reviewGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reviewColumns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 420px) {
+  .reviewGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Inline request validation: keep the rest of the form unchanged. */
+.requestform .invalidField {
+  color: #ffb7bf;
+  background: rgba(170, 35, 54, 0.13);
+  border-radius: 10px;
+  outline: 1px solid #ee7183;
+  outline-offset: 4px;
+  scroll-margin-block: 90px;
+}
+.requestform .invalidField::after,
+.requestform .invalidField::before,
+.requestform .invalidField:focus-within::after,
+.requestform .invalidField:focus-within::before {
+  background-color: #ee7183;
+}
+.fieldError {
+  display: block;
+  color: #ffb7bf;
+  font-size: 12px;
+  line-height: 1.8;
+  padding: 5px 8px;
+  overflow-wrap: anywhere;
+}
+
+/* Reserve identical action slots even when printing is unavailable. */
+.personalRequestsTable th:last-child,
+.personalRequestsTable td:last-child {
+  width: 204px;
+  min-width: 204px;
+  padding-inline: 24px 48px;
+  text-align: center;
+}
+.requestRowActions {
+  display: grid;
+  grid-template-columns: 132px 64px;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  direction: rtl;
+  margin-inline: auto;
+}
+.requestRowActions button {
+  white-space: nowrap;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 8px;
+  font-size: 12px;
+}
+.requestDetailsButton { grid-column: 1; grid-row: 1; }
+.requestRowActions .requestPrintButton {
+  grid-column: 2;
+  grid-row: 1;
+  background: #17343b;
+  border: 1px solid #37636a;
+  color: #81e0d2;
+}
+.requestRowActions .requestPrintButton:hover:not(:disabled) {
+  background: #235158;
+}
+@media (max-width: 600px) {
+  .personalRequestsTable th:last-child,
+  .personalRequestsTable td:last-child {width: 174px;min-width:174px;padding-inline:16px 24px;}
+  .requestRowActions {grid-template-columns:112px 56px;gap:6px;}
+}
+
+
+.personalRequestsTable th:last-child,.personalRequestsTable td:last-child{width:284px;min-width:284px;}
+.requestRowActions{grid-template-columns:132px 68px 68px;}
+.requestEditButton{grid-column:2;grid-row:1;}
+.requestRowActions .requestWithdrawButton{grid-column:3;grid-row:1;border-color:#967044;color:#f2bd84;background:#a76c221c;}
+.requestRowActions .requestWithdrawButton:hover:not(:disabled){background:#a76c2238;}
+.editRequestActions{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;}
+.requestform textarea{background:#101820;border:1px solid #293848;border-radius:8px;color:#f1f4f9;font:inherit;padding:12px;min-height:80px;resize:vertical;}
+@media(max-width:600px){.personalRequestsTable th:last-child,.personalRequestsTable td:last-child{width:236px;min-width:236px;}.requestRowActions{grid-template-columns:112px 56px 56px;gap:6px;}}
+
+/* Overlapping leave is a correctable scheduling warning. */
+p.leaveOverlapWarning { color: #f1ca82; }
+
+@media screen{
+ .employee,.employeemain,.page,.card,.welcome,.tablewrap,.requestform,.requestform>*{min-width:0;}
+ .card,.welcome,.header{overflow-wrap:anywhere;}
+ .tablewrap{max-width:100%;overscroll-behavior-x:contain;}
+ .requestform textarea{width:100%;max-width:100%;}
+ .mobileBackdrop{display:none;}
+}
+@media screen and (max-width:1024px){
+ .employeemain{width:100%;padding:0 20px 24px;}
+ .header{min-height:64px;gap:10px;}
+ .menubutton{display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;background:#111b29;border:1px solid #293848;border-radius:8px;color:#4dc7b7;}
+ .menubutton svg{width:22px;height:22px;}
+ .mobileBackdrop{display:block;position:fixed;inset:0;z-index:19;border:0;background:#0009;}
+ .headeridentity{min-width:0;}
+ .header>span{max-width:46%;text-align:left;}
+ .balanceCards{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+ .page{gap:16px;padding-top:20px;}
+ .card,.welcome{padding:18px;}
+}
+@media screen and (max-width:600px){
+ .employeemain{padding:0 12px max(20px,env(safe-area-inset-bottom,0px));}
+ .header{font-size:12px;min-height:64px;}
+ .headeridentity{gap:8px;}
+ .header>span{max-width:40%;}
+ .page{padding-top:16px;gap:14px;}
+ .page h1{font-size:20px;line-height:1.6;}
+ .page h2{font-size:16px;line-height:1.6;}
+ .card,.welcome{padding:13px;gap:12px;}
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .cards h2{font-size:24px;}
+ .balanceCards{grid-template-columns:1fr;}
+ .requestform{grid-template-columns:minmax(0,1fr);gap:16px;}
+ .requestform input,.requestform select,.requestform textarea{font-size:16px;}
+ .requestform>button{width:100%;}
+ .actions,.editRequestActions{gap:8px;}
+ .actions>a,.actions>button,.editRequestActions>button{flex:1 1 140px;max-width:100%;text-align:center;min-height:44px;}
+ .tablewrap:not(:has(>table[data-record-table]))>.table{min-width:max-content;}
+ .table td,.table th{padding:10px;}
+ .personalRequestsTable td:last-child{padding-inline:0!important;}
+ .requestRowActions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;width:100%;}
+ .requestRowActions button{width:auto;flex:1 1 100px;min-height:44px;}
+ .calendarbutton{min-width:44px;min-height:44px;top:0;bottom:0;margin-block:auto;transform:none;}
+ .datepickerinput{padding-inline-start:50px!important;}
+ .reviewPanel{padding:12px;}
+ .attendanceDetails>button{min-height:44px;}
+ :global(.rmdp-wrapper){max-width:calc(100vw - 24px);}
+ :global(.rmdp-calendar){max-width:100%;}
+ :global(.rmdp-day),:global(.rmdp-week-day){width:clamp(28px,10vw,36px);height:clamp(28px,10vw,36px);}
+ .attendanceSelect::picker(select){max-inline-size:calc(100vw - 24px);max-block-size:55dvh;overflow:auto;}
+}
+@media screen and (max-width:360px){.cards{grid-template-columns:1fr;}.employeemain{padding-inline:10px;}.card,.welcome{padding:11px;}}
+
+@media screen and (max-width:600px){
+ .requestform .dateinputwrap .calendarbutton{min-width:44px;min-height:44px;padding:0;}
+ .tablewrap:has(>table[data-record-table]){overflow:visible;}
+}
+
+
+/* =========================================================
+   NADIAHR — BORDERLESS GLASS REFINEMENT
+   Removes horizontal separators and uses spacing + soft cards
+   to organize the employee interface. Existing component names
+   and responsive behavior are preserved.
+   ========================================================= */
+
+/* Header: remove the divider; keep the existing header layout. */
+.employee .header {
+  border-bottom: 0 !important;
+}
+
+/* Softer glass surfaces for the main employee cards. */
+.employee .welcome,
+.employee .card {
+  border: 1px solid rgba(181, 155, 104, 0.22);
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(23, 38, 59, 0.07);
+}
+
+/* Request form: each field becomes its own soft surface. */
+.employee .requestform {
+  gap: 20px 22px;
+  align-items: stretch;
+}
+
+.employee .requestform label {
+  box-sizing: border-box;
+  min-width: 0;
+  gap: 9px;
+  padding: 13px 15px;
+  border: 1px solid rgba(35, 52, 74, 0.10);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.66);
+  box-shadow: 0 7px 22px rgba(23, 38, 59, 0.055);
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+/* Explicitly remove the old label underline and focus underline. */
+.employee .requestform label::before,
+.employee .requestform label::after,
+.employee .requestform label:focus-within::before,
+.employee .requestform label:focus-within::after,
+.employee .requestform .invalidField::before,
+.employee .requestform .invalidField::after {
+  content: none !important;
+  display: none !important;
+}
+
+.employee .requestform label:focus-within {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(39, 158, 145, 0.42);
+  box-shadow:
+    0 0 0 3px rgba(39, 158, 145, 0.10),
+    0 10px 25px rgba(23, 38, 59, 0.075);
+}
+
+.employee .requestform input,
+.employee .requestform select,
+.employee .requestform textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid rgba(35, 52, 74, 0.16) !important;
+  border-radius: 11px !important;
+  background: rgba(246, 249, 252, 0.88);
+  color: #1b2b43;
+  box-shadow: none;
+  font: inherit;
+  outline: none;
+}
+
+.employee .requestform input:focus,
+.employee .requestform select:focus,
+.employee .requestform textarea:focus {
+  border-color: rgba(39, 158, 145, 0.72) !important;
+  box-shadow: 0 0 0 3px rgba(39, 158, 145, 0.10);
+}
+
+.employee .requestform textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+/* Date fields use the same rounded, full-outline treatment. */
+.employee .datepickerinput {
+  min-height: 46px;
+  border: 1px solid rgba(35, 52, 74, 0.16) !important;
+  border-radius: 11px !important;
+  background: rgba(246, 249, 252, 0.88) !important;
+  color: #1b2b43 !important;
+  box-shadow: none;
+}
+
+.employee .datepickerinput:focus {
+  border-color: rgba(39, 158, 145, 0.72) !important;
+  box-shadow: 0 0 0 3px rgba(39, 158, 145, 0.10);
+}
+
+/* Tables: remove row rules and separate rows with whitespace instead. */
+.employee .table {
+  border-collapse: separate;
+  border-spacing: 0 7px;
+}
+
+.employee .table th,
+.employee .table td,
+.employee .personalRequestsTable th,
+.employee .personalRequestsTable td {
+  border-bottom: 0 !important;
+}
+
+.employee .table thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.employee .table tbody td {
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.employee .table tbody tr td:first-child {
+  border-radius: 0 11px 11px 0;
+}
+
+.employee .table tbody tr td:last-child {
+  border-radius: 11px 0 0 11px;
+}
+
+.employee .table tbody tr:hover td {
+  background: rgba(77, 199, 183, 0.10);
+}
+
+/* Attendance dropdown: rounded outline, never an underline. */
+.employee .attendanceSelect {
+  min-height: 46px;
+  border: 1px solid rgba(77, 199, 183, 0.34) !important;
+  border-radius: 12px !important;
+  background-color: rgba(255, 255, 255, 0.94);
+  color: #263950;
+  box-shadow: 0 5px 16px rgba(23, 38, 59, 0.045);
+}
+
+.employee .attendanceSelect:hover,
+.employee .attendanceSelect:focus-visible {
+  border: 1px solid rgba(39, 158, 145, 0.78) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(39, 158, 145, 0.10);
+}
+
+/* Review panel: use spacing instead of header and item dividers. */
+.employee .reviewHeader {
+  border-bottom: 0 !important;
+  padding-bottom: 0;
+}
+
+.employee .reviewLine,
+.employee .reviewHistory {
+  border-bottom: 0 !important;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+  padding: 11px 13px;
+  margin-block: 5px;
+}
+
+.employee .reviewSection,
+.employee .reviewGrid > div {
+  border-radius: 13px;
+}
+
+/* Keep visible keyboard focus without bringing back separator lines. */
+.employee :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(39, 158, 145, 0.55);
+  outline-offset: 3px;
+}
+
+/* Preserve comfortable spacing on narrow screens. */
+@media screen and (max-width: 600px) {
+  .employee .requestform {
+    gap: 14px;
+  }
+
+  .employee .requestform label {
+    padding: 12px 13px;
+  }
+
+  .employee .table {
+    border-spacing: 0 6px;
+  }
+}

@@ -1,0 +1,418 @@
+/*
+ * NADIAHR MANAGEMENT — GLASS / TURQUOISE / GOLD OVERRIDE
+ * Add this file AFTER the existing NadiaHR global CSS files.
+ *
+ * Targets the management workspace and personnel-report selectors
+ * identified in the current WEBAPP CSS diagnostic. It does not alter
+ * React logic, API calls, data, or database behavior.
+ */
+
+:root {
+  --nadia-mgmt-turquoise: #42bdae;
+  --nadia-mgmt-turquoise-bright: #66d2c6;
+  --nadia-mgmt-turquoise-deep: #167e77;
+  --nadia-mgmt-gold: #c7a56d;
+  --nadia-mgmt-gold-soft: rgba(199, 165, 109, 0.34);
+  --nadia-mgmt-ink: #20364b;
+  --nadia-mgmt-muted: #c4d6d9;
+  --nadia-mgmt-glass: rgba(12, 34, 43, 0.58);
+}
+
+/* =========================================================
+   MANAGEMENT WORKSPACE — DARK TURQUOISE SMOKED GLASS
+   Fixes the previous dark panel / dark text contrast clash.
+   ========================================================= */
+
+._workspace_5v4bq_293,
+._workspace_xm891_293 {
+  color: #f3fbfa !important;
+}
+
+._workspace_5v4bq_293 ._shell_5v4bq_1,
+._workspace_xm891_293 ._shell_xm891_1 {
+  color: #f3fbfa !important;
+  color-scheme: dark;
+}
+
+/* Main management cards: translucent rather than flat gray. */
+._workspace_5v4bq_293 ._shell_5v4bq_1 [class*="_card_"],
+._workspace_xm891_293 ._shell_xm891_1 [class*="_card_"] {
+  color: #f3fbfa !important;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.13),
+      rgba(255, 255, 255, 0.045) 48%,
+      rgba(66, 189, 174, 0.075)
+    ),
+    rgba(10, 30, 40, 0.52) !important;
+  border: 1px solid rgba(199, 165, 109, 0.36) !important;
+  border-radius: 18px !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+  backdrop-filter: blur(22px) saturate(155%) !important;
+  box-shadow:
+    0 16px 42px rgba(7, 19, 27, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.19),
+    inset 0 0 28px rgba(66, 189, 174, 0.045) !important;
+}
+
+/* Headings, labels and supporting text stay readable on dark glass. */
+._workspace_5v4bq_293 ._shell_5v4bq_1 h1,
+._workspace_5v4bq_293 ._shell_5v4bq_1 h2,
+._workspace_5v4bq_293 ._shell_5v4bq_1 h3,
+._workspace_xm891_293 ._shell_xm891_1 h1,
+._workspace_xm891_293 ._shell_xm891_1 h2,
+._workspace_xm891_293 ._shell_xm891_1 h3 {
+  color: #f4fbfa !important;
+}
+
+._workspace_5v4bq_293 ._shell_5v4bq_1 label,
+._workspace_5v4bq_293 ._shell_5v4bq_1 .secondary,
+._workspace_xm891_293 ._shell_xm891_1 label,
+._workspace_xm891_293 ._shell_xm891_1 .secondary {
+  color: #c6dcdd !important;
+}
+
+._workspace_5v4bq_293 ._shell_5v4bq_1 a,
+._workspace_xm891_293 ._shell_xm891_1 a {
+  color: var(--nadia-mgmt-turquoise-bright) !important;
+}
+
+/* Management action buttons: turquoise glass with restrained gold edge. */
+._workspace_5v4bq_293 ._shell_5v4bq_1 button,
+._workspace_xm891_293 ._shell_xm891_1 button {
+  color: #eafffc !important;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(66, 189, 174, 0.28),
+      rgba(22, 126, 119, 0.58)
+    ) !important;
+  border: 1px solid rgba(199, 165, 109, 0.48) !important;
+  border-radius: 11px !important;
+  box-shadow:
+    0 5px 16px rgba(5, 24, 30, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.13) !important;
+}
+
+._workspace_5v4bq_293 ._shell_5v4bq_1 button:hover:not(:disabled),
+._workspace_xm891_293 ._shell_xm891_1 button:hover:not(:disabled) {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(102, 210, 198, 0.42),
+      rgba(22, 126, 119, 0.72)
+    ) !important;
+  border-color: rgba(221, 194, 145, 0.76) !important;
+}
+
+/* Keep disabled buttons distinct without turning them black. */
+._workspace_5v4bq_293 ._shell_5v4bq_1 button:disabled,
+._workspace_xm891_293 ._shell_xm891_1 button:disabled {
+  color: rgba(235, 247, 246, 0.58) !important;
+  background: rgba(40, 65, 70, 0.42) !important;
+  border-color: rgba(190, 205, 201, 0.18) !important;
+  box-shadow: none !important;
+}
+
+/* =========================================================
+   FORM CONTROLS — CONSISTENT HEIGHT + SINGLE ARROW
+   The earlier styles mixed base-select, native picker icons
+   and a background SVG, producing duplicate arrow indicators.
+   Use one custom SVG chevron and standard native select UI.
+   ========================================================= */
+
+._workspace_5v4bq_293 ._shell_5v4bq_1 select,
+._workspace_xm891_293 ._shell_xm891_1 select,
+._filter_891kd_231 select,
+._filterFields_dcnny_15 select,
+._grid_dcnny_55 select,
+._shell_5v4bq_1 select,
+._shell_xm891_1 select {
+  box-sizing: border-box !important;
+  width: 100%;
+  min-width: 0 !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  max-height: 46px !important;
+  padding: 0 14px 0 42px !important;
+  color: #20364b !important;
+  color-scheme: light !important;
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23299f93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: left 14px center !important;
+  background-size: 17px 17px !important;
+  border: 1px solid rgba(199, 165, 109, 0.66) !important;
+  border-radius: 12px !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: normal !important;
+  text-align: right !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-shadow:
+    0 4px 14px rgba(8, 25, 34, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+._workspace_5v4bq_293 ._shell_5v4bq_1 select:dir(ltr),
+._workspace_xm891_293 ._shell_xm891_1 select:dir(ltr),
+._filter_891kd_231 select:dir(ltr),
+._filterFields_dcnny_15 select:dir(ltr) {
+  padding: 0 42px 0 14px !important;
+  background-position: right 14px center !important;
+  text-align: left !important;
+}
+
+/* Disable the extra native base-select icon. */
+._workspace_5v4bq_293 select::picker-icon,
+._workspace_xm891_293 select::picker-icon,
+._filter_891kd_231 select::picker-icon,
+._filterFields_dcnny_15 select::picker-icon,
+._grid_dcnny_55 select::picker-icon,
+select::picker-icon {
+  display: none !important;
+}
+
+/* One consistent focus treatment. */
+._workspace_5v4bq_293 ._shell_5v4bq_1 select:focus,
+._workspace_xm891_293 ._shell_xm891_1 select:focus,
+._filter_891kd_231 select:focus,
+._filterFields_dcnny_15 select:focus,
+._grid_dcnny_55 select:focus {
+  outline: none !important;
+  border-color: var(--nadia-mgmt-turquoise) !important;
+  box-shadow: 0 0 0 3px rgba(66, 189, 174, 0.16) !important;
+}
+
+/* Dropdown options remain readable. */
+._workspace_5v4bq_293 ._shell_5v4bq_1 select option,
+._workspace_xm891_293 ._shell_xm891_1 select option,
+._filter_891kd_231 select option,
+._filterFields_dcnny_15 select option,
+._grid_dcnny_55 select option {
+  color: #20364b !important;
+  background: #f8fcfb !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+}
+
+/* Other custom combobox triggers: match the same 46px height.
+   Their own icon is retained; do not add a second background arrow. */
+._workspace_5v4bq_293 [role="combobox"],
+._workspace_xm891_293 [role="combobox"],
+._filter_891kd_231 [role="combobox"],
+._filterFields_dcnny_15 [role="combobox"] {
+  box-sizing: border-box !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  border: 1px solid rgba(199, 165, 109, 0.58) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #20364b !important;
+}
+
+/* Remove browser number-input stepper arrows where numeric filters are used. */
+._workspace_5v4bq_293 input[type="number"],
+._workspace_xm891_293 input[type="number"],
+._page_dcnny_1 input[type="number"] {
+  appearance: textfield !important;
+  -moz-appearance: textfield !important;
+}
+
+._workspace_5v4bq_293 input[type="number"]::-webkit-inner-spin-button,
+._workspace_5v4bq_293 input[type="number"]::-webkit-outer-spin-button,
+._workspace_xm891_293 input[type="number"]::-webkit-inner-spin-button,
+._workspace_xm891_293 input[type="number"]::-webkit-outer-spin-button,
+._page_dcnny_1 input[type="number"]::-webkit-inner-spin-button,
+._page_dcnny_1 input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
+
+/* =========================================================
+   REPORT PAGES — TURQUOISE CHECKBOXES
+   Covers both employee-selection tiles and report filters.
+   ========================================================= */
+
+._workspace_5v4bq_293 input[type="checkbox"],
+._workspace_xm891_293 input[type="checkbox"],
+._page_dcnny_1 input[type="checkbox"],
+._people_dcnny_91 input[type="checkbox"],
+._peopleList_dcnny_105 input[type="checkbox"],
+._check_dcnny_121 input[type="checkbox"],
+._filterFields_dcnny_15 input[type="checkbox"],
+._grid_dcnny_55 input[type="checkbox"] {
+  box-sizing: border-box !important;
+  width: 19px !important;
+  height: 19px !important;
+  min-width: 19px !important;
+  min-height: 19px !important;
+  margin: 0 !important;
+  flex: 0 0 19px !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  border: 1.5px solid #7bbdb5 !important;
+  border-radius: 5px !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  background-image: none !important;
+  accent-color: var(--nadia-mgmt-turquoise) !important;
+  cursor: pointer !important;
+  vertical-align: middle !important;
+}
+
+._workspace_5v4bq_293 input[type="checkbox"]:checked,
+._workspace_xm891_293 input[type="checkbox"]:checked,
+._page_dcnny_1 input[type="checkbox"]:checked,
+._people_dcnny_91 input[type="checkbox"]:checked,
+._peopleList_dcnny_105 input[type="checkbox"]:checked,
+._check_dcnny_121 input[type="checkbox"]:checked,
+._filterFields_dcnny_15 input[type="checkbox"]:checked,
+._grid_dcnny_55 input[type="checkbox"]:checked {
+  border-color: #218f83 !important;
+  background-color: #35b7a7 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8 3 3 7-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: 13px 13px !important;
+}
+
+._workspace_5v4bq_293 input[type="checkbox"]:focus-visible,
+._workspace_xm891_293 input[type="checkbox"]:focus-visible,
+._page_dcnny_1 input[type="checkbox"]:focus-visible,
+._people_dcnny_91 input[type="checkbox"]:focus-visible,
+._peopleList_dcnny_105 input[type="checkbox"]:focus-visible,
+._check_dcnny_121 input[type="checkbox"]:focus-visible,
+._filterFields_dcnny_15 input[type="checkbox"]:focus-visible,
+._grid_dcnny_55 input[type="checkbox"]:focus-visible {
+  outline: 3px solid rgba(66, 189, 174, 0.24) !important;
+  outline-offset: 2px !important;
+}
+
+/* Report employee tiles: translucent light glass over the dark panel. */
+._people_dcnny_91 {
+  color: #20364b !important;
+  background: rgba(242, 250, 249, 0.78) !important;
+  border: 1px solid rgba(199, 165, 109, 0.42) !important;
+  border-radius: 16px !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  backdrop-filter: blur(18px) saturate(145%) !important;
+  box-shadow:
+    0 10px 28px rgba(5, 24, 31, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+}
+
+._peopleList_dcnny_105 label,
+._check_dcnny_121 {
+  color: #20364b !important;
+  background: rgba(255, 255, 255, 0.82) !important;
+  border: 1px solid rgba(199, 165, 109, 0.26) !important;
+  border-radius: 11px !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+._peopleList_dcnny_105 label:has(input:checked),
+._check_dcnny_121:has(input:checked) {
+  background: rgba(221, 245, 240, 0.96) !important;
+  border-color: rgba(53, 183, 167, 0.76) !important;
+  box-shadow: 0 0 0 2px rgba(53, 183, 167, 0.10) !important;
+}
+
+._peopleList_dcnny_105 small {
+  color: #617889 !important;
+}
+
+/* Report notices: strong contrast with turquoise/gold accents. */
+._notice_dcnny_179,
+._warning_x9nue_39 {
+  color: #f3fbfa !important;
+  background: rgba(29, 91, 88, 0.72) !important;
+  border: 1px solid rgba(199, 165, 109, 0.56) !important;
+  border-radius: 12px !important;
+  padding: 13px 17px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.95 !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+}
+
+/* Report page labels and filter captions on dark glass. */
+._page_dcnny_1,
+._page_dcnny_1 h1,
+._page_dcnny_1 h2,
+._page_dcnny_1 h3 {
+  color: #f2fbfa !important;
+}
+
+._filterFields_dcnny_15 label,
+._grid_dcnny_55 label {
+  color: #d4e6e5 !important;
+}
+
+/* Report tables: soft glass rows, readable headings. */
+._page_dcnny_1 table th {
+  color: #e8f6f4 !important;
+  background: rgba(20, 60, 66, 0.68) !important;
+  border-color: rgba(199, 165, 109, 0.24) !important;
+}
+
+._page_dcnny_1 table td {
+  color: #f0f8f7 !important;
+  background: rgba(255, 255, 255, 0.075) !important;
+  border-color: rgba(199, 165, 109, 0.16) !important;
+}
+
+/* Keep input fields themselves light for clear text entry. */
+._workspace_5v4bq_293 ._shell_5v4bq_1 input:not([type="checkbox"]):not([type="radio"]),
+._workspace_5v4bq_293 ._shell_5v4bq_1 textarea,
+._workspace_xm891_293 ._shell_xm891_1 input:not([type="checkbox"]):not([type="radio"]),
+._workspace_xm891_293 ._shell_xm891_1 textarea,
+._page_dcnny_1 input:not([type="checkbox"]):not([type="radio"]),
+._page_dcnny_1 textarea {
+  color: #20364b !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(199, 165, 109, 0.56) !important;
+  border-radius: 11px !important;
+}
+
+._workspace_5v4bq_293 input::placeholder,
+._workspace_xm891_293 input::placeholder,
+._page_dcnny_1 input::placeholder,
+._page_dcnny_1 textarea::placeholder {
+  color: #7a8c98 !important;
+  opacity: 1 !important;
+}
+
+/* Small screens: preserve the same control size without overflow. */
+@media (max-width: 700px) {
+  ._workspace_5v4bq_293 ._shell_5v4bq_1 select,
+  ._workspace_xm891_293 ._shell_xm891_1 select,
+  ._filter_891kd_231 select,
+  ._filterFields_dcnny_15 select,
+  ._grid_dcnny_55 select {
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    font-size: 16px !important;
+  }
+
+  ._people_dcnny_91 {
+    padding: 14px !important;
+  }
+}
+
+/* Reduced motion support. */
+@media (prefers-reduced-motion: reduce) {
+  ._workspace_5v4bq_293 *,
+  ._workspace_xm891_293 *,
+  ._page_dcnny_1 * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,679 @@
+/* NADIA HR — LIGHT MODE
+   Source-controlled design layer. Loaded after global.css.
+   Preserves application logic, routes, forms, and data behavior.
+*/
+
+:root {
+  color-scheme: light;
+  --background-color: #f4f7fa;
+  --surface-color: rgba(255,255,255,.88);
+  --primary-color: #35ad9f;
+  --text-color: #20334a;
+  --secondary-text-color: #68798d;
+  --border-color: rgba(40,66,91,.13);
+  --gold-color: #b59b68;
+  --nadia-navy: #111b29;
+  --nadia-teal: #4dc7b7;
+  --nadia-ink: #20334a;
+  --nadia-muted: #68798d;
+  --nadia-line: rgba(40,66,91,.14);
+  --nadia-glass: rgba(255,255,255,.78);
+}
+
+html, body, #root {
+  min-height: 100%;
+  background: #f4f7fa;
+  color: var(--nadia-ink);
+  color-scheme: light;
+}
+
+/* Keep the photographic backdrop behind the employee workspace. */
+#root [class*="_employee_"],
+#root [class*="_workspace_"] {
+  background-color: #edf2f6;
+  color: var(--nadia-ink);
+}
+#root [class*="_employeemain_"],
+#root [class*="_shell_"] {
+  background-color: transparent;
+  color: var(--nadia-ink);
+}
+
+/* Employee header, headings, labels and supporting copy. */
+#root [class*="_header_"],
+#root [class*="_page_"],
+#root [class*="_page_"] h1,
+#root [class*="_page_"] h2,
+#root [class*="_page_"] h3,
+#root [class*="_requestform_"] label,
+#root [class*="_form_"] label,
+#root [class*="_alignedForm_"] label,
+#root [class*="_addForm_"] label {
+  color: #263b52;
+}
+#root [class*="_header_"] {
+  border-color: var(--nadia-line);
+}
+
+/* White glass cards: no grey fills or heavy black surfaces. */
+#root [class*="_welcome_"],
+#root [class*="_card_"],
+#root [class*="_metric_"],
+#root [class*="_balanceCards_"] > div,
+#root [class*="_roleCard_"],
+#root [class*="_reviewPanel_"],
+#root [class*="_people_"],
+#root [class*="_history_"],
+#root [class*="_reviewSection_"] {
+  color: var(--nadia-ink);
+  background: rgba(255,255,255,.78);
+  border: 1px solid rgba(181,155,104,.22);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(26,48,70,.055), inset 0 1px 0 rgba(255,255,255,.9);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+}
+#root [class*="_welcome_"] p,
+#root [class*="_cards_"] h2,
+#root [class*="_balanceCards_"] h2,
+#root [class*="_metric_"] strong {
+  color: #238f84;
+}
+#root [class*="_welcome_"] span,
+#root [class*="_card_"] p,
+#root [class*="_notice_"],
+#root [class*="_secondary_"],
+#root [class*="_metric_"] small,
+#root [class*="_peopleList_"] small {
+  color: #68798d;
+}
+
+/* Luxury navy sidebar retained, with stronger frosted-glass treatment. */
+#root [class*="_sidebar_"] {
+  color: #f4f8fc;
+  background: linear-gradient(145deg, rgba(17,27,41,.82), rgba(14,29,43,.76));
+  border-inline-start: 1px solid rgba(255,255,255,.13);
+  box-shadow: -16px 0 42px rgba(13,28,44,.13), inset 1px 0 0 rgba(255,255,255,.045);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  backdrop-filter: blur(28px) saturate(155%);
+}
+#root [class*="_sidebarlink_"],
+#root [class*="_sidebarlogout_"] { color: #edf4f8; }
+#root [class*="_sidebarlabel_"],
+#root [class*="_sidebarfooter_"] p { color: #c4d0dc; }
+#root [class*="_sidebarlink_"]:hover { background: rgba(255,255,255,.08); }
+#root [class*="_active_"] { color: #8ce9dc; }
+#root [class*="_sidebarlogotext_"] h4 { color: #fff; }
+#root [class*="_sidebarlogotext_"] p { color: #75dfd1; }
+
+/* Global native selects. The popup itself remains browser-controlled in
+   browsers without customizable-select support; no fake popup behavior. */
+#root select:not([multiple]) {
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 100%;
+  color: #263b52;
+  color-scheme: light;
+  background-color: rgba(255,255,255,.97);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23279e91' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 15px 15px;
+  background-position: left 13px center;
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 10px;
+  padding: 9px 13px 9px 40px;
+  font: inherit;
+  line-height: 1.7;
+  text-align: right;
+  box-shadow: 0 3px 12px rgba(20,35,55,.04);
+}
+#root select:not([multiple]):dir(ltr) {
+  background-position: right 13px center;
+  padding: 9px 40px 9px 13px;
+  text-align: left;
+}
+#root select:not([multiple]):focus-visible {
+  outline: none;
+  border-color: #279e91;
+  box-shadow: 0 0 0 3px rgba(77,199,183,.14);
+}
+#root select option {
+  color: #263b52;
+  background: #fff;
+}
+#root input:not([type=checkbox]):not([type=radio]),
+#root textarea {
+  color: #263b52;
+  color-scheme: light;
+  background: rgba(255,255,255,.96);
+  border-color: rgba(60,83,105,.22);
+}
+#root input::placeholder,
+#root textarea::placeholder { color: #8997a7; opacity: 1; }
+
+/* Jalali date input and calendar trigger share one 44px control geometry. */
+#root [class*="_dateinputwrap_"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+#root [class*="_datepickerinput_"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding-inline-start: 48px !important;
+  padding-inline-end: 12px !important;
+  color: #263b52;
+  background: rgba(255,255,255,.97);
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 10px;
+}
+#root [class*="_calendarbutton_"] {
+  position: absolute;
+  inset-inline-start: 5px;
+  inset-inline-end: auto;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  color: #218f83;
+  background: rgba(77,199,183,.09);
+  border: 1px solid rgba(77,199,183,.2);
+  border-radius: 8px;
+}
+#root [class*="_calendarbutton_"] svg { display:block; width:18px; height:18px; margin:0; }
+#root [class*="_calendarbutton_"]:hover { background: rgba(77,199,183,.18); }
+
+/* Custom time picker: white glass panel, teal active value, aligned trigger. */
+#root [class*="_field_"] { position: relative; min-width: 0; }
+#root [class*="_field_"] [class*="_input_"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding-inline-start: 46px;
+  color: #263b52;
+  background: rgba(255,255,255,.97);
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 10px;
+}
+#root [class*="_field_"] [class*="_trigger_"] {
+  position: absolute;
+  inset-inline-start: 5px;
+  inset-inline-end: auto;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  color: #218f83;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+#root [class*="_popup_"] {
+  color: #263b52;
+  background: rgba(255,255,255,.97);
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(20,35,55,.14);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+}
+#root [class*="_option_"] { color: #35495d; }
+#root [class*="_option_"]:hover,
+#root [class*="_option_"][aria-selected="true"] {
+  color: #137e73;
+  background: #e5f7f3;
+}
+
+/* Calendar popover */
+body .rmdp-wrapper {
+  color: #263b52;
+  color-scheme: light;
+  background: rgba(255,255,255,.98);
+  border: 1px solid rgba(77,199,183,.42);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(20,35,55,.14);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+body .rmdp-week-day { color: #218f83; }
+body .rmdp-day.rmdp-selected span:not(.highlight) { color:#fff; background:#278f84; }
+
+/* Report filters: preserve their source grid; only improve person selector. */
+#root [class*="_peopleList_"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+}
+#root [class*="_peopleList_"] label,
+#root [class*="_check_"] {
+  color: #344a60;
+  background: rgba(255,255,255,.74);
+  border: 1px solid rgba(60,83,105,.14);
+  border-radius: 9px;
+}
+#root [class*="_peopleList_"] input,
+#root [class*="_check_"] input { accent-color: #35ad9f; }
+
+/* Tables and report cards */
+#root table th { color: #42576d; background: rgba(240,245,248,.9); }
+#root table td { color: #35495d; border-color: rgba(60,83,105,.13); }
+#root [class*="_table_"] { border-color: rgba(60,83,105,.15); }
+#root [class*="_notice_"] { color: #745b2e; background: rgba(181,155,104,.09); border-color: rgba(181,155,104,.35); }
+
+/* Responsive layouts are left to their existing component modules. */
+@media (max-width: 600px) {
+  #root [class*="_calendarbutton_"] { width:34px; height:34px; min-width:34px; min-height:34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root select, #root button { transition:none !important; }
+}
+
+/* NADIAHR V1.10 CHAMPAGNE TEAL BEGIN */
+
+/* Brand colors */
+:root {
+  --primary-color: #008595;
+  --nadia-teal: #008595;
+  --nadia-accent: #008595;
+  --nadia-navy: #111b29;
+  --nadia-ink: #26384b;
+  --nadia-muted: #64768a;
+  --nadia-gold: #b59b68;
+  --nadia-line: rgba(181,155,104,.42);
+  --nadia-glass: rgba(255,255,255,.91);
+  --border-color: rgba(181,155,104,.42);
+  color-scheme: light;
+}
+
+/* =========================================
+   MANAGEMENT BACKGROUND AND TYPOGRAPHY
+   ========================================= */
+
+#root [class*="_workspace_"] {
+  background-color: #f2f4f5 !important;
+  color: #26384b !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] {
+  color-scheme: light !important;
+  color: #26384b !important;
+  background: url("../assets/nadiahr-background.png") center / cover no-repeat !important;
+}
+
+#root [class*="_workspace_"] [class*="_header_"] {
+  color: #26384b !important;
+  background: transparent !important;
+  border-bottom: 1px solid rgba(181,155,104,.55) !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] h1,
+#root [class*="_workspace_"] [class*="_shell_"] h2,
+#root [class*="_workspace_"] [class*="_shell_"] h3,
+#root [class*="_workspace_"] [class*="_shell_"] label,
+#root [class*="_workspace_"] [class*="_shell_"] p,
+#root [class*="_workspace_"] [class*="_shell_"] small,
+#root [class*="_workspace_"] [class*="_shell_"] td,
+#root [class*="_workspace_"] [class*="_shell_"] th,
+#root [class*="_workspace_"] [class*="_shell_"] dt,
+#root [class*="_workspace_"] [class*="_shell_"] dd {
+  color: #34495e !important;
+}
+
+/* =========================================
+   WHITE GLASS MANAGEMENT CARDS
+   ========================================= */
+
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_card_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_roleCard_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_metric_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_detailDialog_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_historyItem_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_detailGrid_"] > div {
+  color: #26384b !important;
+  background: rgba(255,255,255,.91) !important;
+  border: 1px solid rgba(181,155,104,.43) !important;
+  border-radius: 14px !important;
+  box-shadow:
+    0 10px 28px rgba(26,48,70,.065),
+    inset 0 1px 0 rgba(255,255,255,.95) !important;
+  -webkit-backdrop-filter: blur(15px) saturate(135%);
+  backdrop-filter: blur(15px) saturate(135%);
+}
+
+/* =========================================
+   CHAMPAGNE SEPARATORS — NO BLACK LINES
+   ========================================= */
+
+#root [class*="_workspace_"] [class*="_shell_"] hr,
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_navDivider_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_subheading_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_listHeader_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_departmentRow_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_reviewHeader_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_reviewLine_"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_reviewHistory_"],
+#root [class*="_workspace_"] [class*="_shell_"] table,
+#root [class*="_workspace_"] [class*="_shell_"] th,
+#root [class*="_workspace_"] [class*="_shell_"] td {
+  border-color: rgba(181,155,104,.45) !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] th {
+  background: rgba(181,155,104,.13) !important;
+  color: #35495d !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] tr:hover td {
+  background: rgba(0,133,149,.045) !important;
+}
+
+/* =========================================
+   MANAGEMENT FORMS AND INPUTS
+   ========================================= */
+
+#root [class*="_workspace_"] [class*="_shell_"] input:not([type="checkbox"]):not([type="radio"]),
+#root [class*="_workspace_"] [class*="_shell_"] textarea,
+#root [class*="_workspace_"] [class*="_shell_"] select {
+  color: #26384b !important;
+  color-scheme: light !important;
+  background-color: rgba(255,255,255,.97) !important;
+  border: 1px solid rgba(181,155,104,.48) !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] input::placeholder,
+#root [class*="_workspace_"] [class*="_shell_"] textarea::placeholder {
+  color: #8995a2 !important;
+  opacity: 1 !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] input:focus,
+#root [class*="_workspace_"] [class*="_shell_"] textarea:focus,
+#root [class*="_workspace_"] [class*="_shell_"] select:focus {
+  border-color: #008595 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(0,133,149,.12) !important;
+}
+
+#root [class*="_workspace_"] input[type="checkbox"],
+#root [class*="_workspace_"] input[type="radio"] {
+  accent-color: #008595 !important;
+}
+
+/* Management navigation */
+#root [class*="_workspace_"] [class*="_navActive_"] {
+  color: #008595 !important;
+  background: rgba(0,133,149,.09) !important;
+}
+
+#root [class*="_workspace_"] [class*="_navIndicator_"] {
+  background: rgba(0,133,149,.10) !important;
+}
+
+#root [class*="_workspace_"] [class*="_navIndicator_"]::after {
+  background: #008595 !important;
+}
+
+/* General actions, preserving semantic danger controls */
+#root [class*="_workspace_"] [class*="_shell_"] button:not([class*="navButton"]):not([class*="disableLogin"]):not([class*="requestWithdrawButton"]):not([class*="reviewReject"]):not([class*="closeDetails"]) {
+  color: #fff !important;
+  background-color: #008595 !important;
+  border-color: #008595 !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] button:hover:not(:disabled):not([class*="navButton"]) {
+  filter: brightness(.93);
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] .error {
+  color: #b42335 !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_disableLogin"],
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_requestWithdrawButton"] {
+  color: #86652f !important;
+  background: rgba(181,155,104,.13) !important;
+  border-color: rgba(181,155,104,.65) !important;
+}
+
+#root [class*="_workspace_"] [class*="_shell_"] [class*="_closeDetails"] {
+  color: #008595 !important;
+  background: rgba(255,255,255,.94) !important;
+  border: 1px solid rgba(181,155,104,.55) !important;
+}
+
+/* =========================================
+   NAVY GLASS SIDEBAR — WEBAPP STYLE
+   ========================================= */
+
+#root [class*="_sidebar_"] {
+  color: #f7fafc !important;
+  background: linear-gradient(
+    145deg,
+    rgba(17,27,41,.92),
+    rgba(14,29,43,.87)
+  ) !important;
+  border-inline-start: 1px solid rgba(181,155,104,.32) !important;
+  box-shadow:
+    -16px 0 40px rgba(8,15,26,.16),
+    inset 1px 0 0 rgba(255,255,255,.05) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(145%) !important;
+  backdrop-filter: blur(24px) saturate(145%) !important;
+}
+
+#root [class*="_sidebar_"] [class*="_sidebarlink_"],
+#root [class*="_sidebar_"] [class*="_sidebarlogout_"],
+#root [class*="_sidebar_"] [class*="_sidebarclose_"] {
+  color: #f3f7fa !important;
+}
+
+#root [class*="_sidebar_"] [class*="_sidebarlabel_"],
+#root [class*="_sidebar_"] [class*="_sidebarfooter_"] p {
+  color: #c5d0da !important;
+}
+
+#root [class*="_sidebar_"] [class*="_sidebarlogotext_"] h4 {
+  color: #fff !important;
+}
+
+#root [class*="_sidebar_"] [class*="_sidebarlogotext_"] p,
+#root [class*="_sidebar_"] [class*="_sidebarlogosvg_"],
+#root [class*="_sidebar_"] [class*="_sidebarlink_"] svg {
+  color: #008595 !important;
+}
+
+#root [class*="_sidebar_"] [class*="_sidebarlink_"]:hover {
+  color: #fff !important;
+  background: rgba(255,255,255,.075) !important;
+}
+
+#root [class*="_sidebar_"] [class*="_sidebarlink_"].active {
+  color: #fff !important;
+  background: rgba(0,133,149,.23) !important;
+}
+
+#root [class*="_sidebar_"] [class*="_activeIndicator_"] {
+  background: rgba(0,133,149,.20) !important;
+}
+
+#root [class*="_sidebar_"] [class*="_activeIndicator_"]::after {
+  background: #008595 !important;
+}
+
+#root [class*="_sidebar_"] [class*="_workspaceSwitch_"] {
+  color: #f4f8fc !important;
+  background: rgba(0,133,149,.15) !important;
+  border-color: rgba(0,133,149,.55) !important;
+}
+
+/* =========================================
+   EMPLOYEE PORTAL
+   ========================================= */
+
+#root [class*="_employee_"] [class*="_employeemain_"] {
+  color: #26384b !important;
+  background-image: url("../assets/nadiahr-background.png") !important;
+  background-position: center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+
+#root [class*="_employee_"] [class*="_welcome_"],
+#root [class*="_employee_"] [class*="_card_"],
+#root [class*="_employee_"] [class*="_reviewPanel_"],
+#root [class*="_employee_"] [class*="_reviewSection_"],
+#root [class*="_employee_"] [class*="_reviewGrid_"] > div {
+  color: #26384b !important;
+  background: rgba(255,255,255,.91) !important;
+  border: 1px solid rgba(181,155,104,.43) !important;
+  box-shadow: 0 10px 28px rgba(26,48,70,.06) !important;
+}
+
+#root [class*="_employee_"] h1,
+#root [class*="_employee_"] h2,
+#root [class*="_employee_"] h3,
+#root [class*="_employee_"] p,
+#root [class*="_employee_"] label,
+#root [class*="_employee_"] td,
+#root [class*="_employee_"] th {
+  color: #34495e !important;
+}
+
+#root [class*="_employee_"] input:not([type="checkbox"]):not([type="radio"]),
+#root [class*="_employee_"] textarea {
+  color: #26384b !important;
+  background: rgba(255,255,255,.97) !important;
+  border-color: rgba(181,155,104,.48) !important;
+}
+
+#root [class*="_employee_"] input[type="checkbox"],
+#root [class*="_employee_"] input[type="radio"] {
+  accent-color: #008595 !important;
+}
+
+/* =========================================
+   ONE CUSTOM ARROW — REMOVE NATIVE BLACK
+   ========================================= */
+
+#root select:not([multiple]) {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+
+  color: #26384b !important;
+  color-scheme: light !important;
+
+  background-color: rgba(255,255,255,.97) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23008595' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-size: 16px 16px !important;
+  background-position: left 13px center !important;
+
+  padding-left: 42px !important;
+  padding-right: 13px !important;
+  border: 1px solid rgba(181,155,104,.48) !important;
+  border-radius: 9px !important;
+}
+
+#root select:not([multiple]):dir(ltr) {
+  background-position: right 13px center !important;
+  padding-left: 13px !important;
+  padding-right: 42px !important;
+}
+
+#root select::-ms-expand {
+  display: none !important;
+}
+
+#root select option {
+  color: #26384b !important;
+  background: #fff !important;
+}
+
+#root select:focus-visible {
+  outline: none !important;
+  border-color: #008595 !important;
+  box-shadow: 0 0 0 3px rgba(0,133,149,.12) !important;
+}
+
+/* =========================================
+   CALENDAR AND TIME PICKER
+   ========================================= */
+
+#root [class*="_datepickerinput_"],
+#root [class*="_field_"] [class*="_input_"] {
+  color: #26384b !important;
+  background: rgba(255,255,255,.97) !important;
+  border: 1px solid rgba(181,155,104,.48) !important;
+}
+
+#root [class*="_calendarbutton_"] {
+  color: #008595 !important;
+  background: rgba(0,133,149,.08) !important;
+  border: 1px solid rgba(0,133,149,.22) !important;
+}
+
+body .rmdp-wrapper {
+  color: #26384b !important;
+  background: rgba(255,255,255,.98) !important;
+  border: 1px solid rgba(181,155,104,.48) !important;
+  box-shadow: 0 18px 44px rgba(30,48,65,.14) !important;
+}
+
+body .rmdp-week-day {
+  color: #008595 !important;
+}
+
+body .rmdp-arrow {
+  border-color: #008595 !important;
+}
+
+body .rmdp-day.rmdp-selected span:not(.highlight) {
+  color: #fff !important;
+  background: #008595 !important;
+}
+
+body [class*="_popup_"] {
+  color: #26384b !important;
+  background: rgba(255,255,255,.98) !important;
+  border: 1px solid rgba(181,155,104,.48) !important;
+  box-shadow: 0 18px 44px rgba(30,48,65,.14) !important;
+}
+
+body [class*="_popup_"] [class*="_option_"] {
+  color: #34495e !important;
+}
+
+body [class*="_popup_"] [class*="_option_"]:hover,
+body [class*="_popup_"] [class*="_option_"][aria-selected="true"] {
+  color: #fff !important;
+  background: #008595 !important;
+}
+
+/* Accessibility and motion */
+@media (prefers-reduced-motion: reduce) {
+  #root button,
+  #root select {
+    transition: none !important;
+  }
+}
+
+/* NADIAHR V1.10 CHAMPAGNE TEAL END */

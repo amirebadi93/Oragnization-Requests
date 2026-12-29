@@ -783,3 +783,475 @@ p.leaveOverlapWarning { color: #f1ca82; }
  .requestform .dateinputwrap .calendarbutton{min-width:44px;min-height:44px;padding:0;}
  .tablewrap:has(>table[data-record-table]){overflow:visible;}
 }
+
+
+/* =========================================================
+   NADIAHR — BORDERLESS GLASS REFINEMENT
+   Removes horizontal separators and uses spacing + soft cards
+   to organize the employee interface. Existing component names
+   and responsive behavior are preserved.
+   ========================================================= */
+
+/* Header: remove the divider; keep the existing header layout. */
+.employee .header {
+  border-bottom: 0 !important;
+}
+
+/* Softer glass surfaces for the main employee cards. */
+.employee .welcome,
+.employee .card {
+  border: 1px solid rgba(181, 155, 104, 0.22);
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(23, 38, 59, 0.07);
+}
+
+/* Request form: each field becomes its own soft surface. */
+.employee .requestform {
+  gap: 20px 22px;
+  align-items: stretch;
+}
+
+.employee .requestform label {
+  box-sizing: border-box;
+  min-width: 0;
+  gap: 9px;
+  padding: 13px 15px;
+  border: 1px solid rgba(35, 52, 74, 0.10);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.66);
+  box-shadow: 0 7px 22px rgba(23, 38, 59, 0.055);
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+/* Explicitly remove the old label underline and focus underline. */
+.employee .requestform label::before,
+.employee .requestform label::after,
+.employee .requestform label:focus-within::before,
+.employee .requestform label:focus-within::after,
+.employee .requestform .invalidField::before,
+.employee .requestform .invalidField::after {
+  content: none !important;
+  display: none !important;
+}
+
+.employee .requestform label:focus-within {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(39, 158, 145, 0.42);
+  box-shadow:
+    0 0 0 3px rgba(39, 158, 145, 0.10),
+    0 10px 25px rgba(23, 38, 59, 0.075);
+}
+
+.employee .requestform input,
+.employee .requestform select,
+.employee .requestform textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid rgba(35, 52, 74, 0.16) !important;
+  border-radius: 11px !important;
+  background: rgba(246, 249, 252, 0.88);
+  color: #1b2b43;
+  box-shadow: none;
+  font: inherit;
+  outline: none;
+}
+
+.employee .requestform input:focus,
+.employee .requestform select:focus,
+.employee .requestform textarea:focus {
+  border-color: rgba(39, 158, 145, 0.72) !important;
+  box-shadow: 0 0 0 3px rgba(39, 158, 145, 0.10);
+}
+
+.employee .requestform textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+/* Date fields use the same rounded, full-outline treatment. */
+.employee .datepickerinput {
+  min-height: 46px;
+  border: 1px solid rgba(35, 52, 74, 0.16) !important;
+  border-radius: 11px !important;
+  background: rgba(246, 249, 252, 0.88) !important;
+  color: #1b2b43 !important;
+  box-shadow: none;
+}
+
+.employee .datepickerinput:focus {
+  border-color: rgba(39, 158, 145, 0.72) !important;
+  box-shadow: 0 0 0 3px rgba(39, 158, 145, 0.10);
+}
+
+/* Tables: remove row rules and separate rows with whitespace instead. */
+.employee .table {
+  border-collapse: separate;
+  border-spacing: 0 7px;
+}
+
+.employee .table th,
+.employee .table td,
+.employee .personalRequestsTable th,
+.employee .personalRequestsTable td {
+  border-bottom: 0 !important;
+}
+
+.employee .table thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.employee .table tbody td {
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.employee .table tbody tr td:first-child {
+  border-radius: 0 11px 11px 0;
+}
+
+.employee .table tbody tr td:last-child {
+  border-radius: 11px 0 0 11px;
+}
+
+.employee .table tbody tr:hover td {
+  background: rgba(77, 199, 183, 0.10);
+}
+
+/* Attendance dropdown: rounded outline, never an underline. */
+.employee .attendanceSelect {
+  min-height: 46px;
+  border: 1px solid rgba(77, 199, 183, 0.34) !important;
+  border-radius: 12px !important;
+  background-color: rgba(255, 255, 255, 0.94);
+  color: #263950;
+  box-shadow: 0 5px 16px rgba(23, 38, 59, 0.045);
+}
+
+.employee .attendanceSelect:hover,
+.employee .attendanceSelect:focus-visible {
+  border: 1px solid rgba(39, 158, 145, 0.78) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(39, 158, 145, 0.10);
+}
+
+/* Review panel: use spacing instead of header and item dividers. */
+.employee .reviewHeader {
+  border-bottom: 0 !important;
+  padding-bottom: 0;
+}
+
+.employee .reviewLine,
+.employee .reviewHistory {
+  border-bottom: 0 !important;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+  padding: 11px 13px;
+  margin-block: 5px;
+}
+
+.employee .reviewSection,
+.employee .reviewGrid > div {
+  border-radius: 13px;
+}
+
+/* Keep visible keyboard focus without bringing back separator lines. */
+.employee :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(39, 158, 145, 0.55);
+  outline-offset: 3px;
+}
+
+/* Preserve comfortable spacing on narrow screens. */
+@media screen and (max-width: 600px) {
+  .employee .requestform {
+    gap: 14px;
+  }
+
+  .employee .requestform label {
+    padding: 12px 13px;
+  }
+
+  .employee .table {
+    border-spacing: 0 6px;
+  }
+}
+
+
+/* =========================================================
+   NADIAHR — LUXURY TURQUOISE + GOLD REFINEMENT
+   User-requested follow-up:
+   - more bottom spacing for cards
+   - equal input heights (including leave type / estehghaghi)
+   - readable notice text
+   - replace blue accents with turquoise
+   - add luxury turquoise + gold palette
+   ========================================================= */
+
+:root {
+  --nadia-turquoise-50: #eef8f7;
+  --nadia-turquoise-100: #d9f0ed;
+  --nadia-turquoise-200: #b8e3dc;
+  --nadia-turquoise-300: #8fd2c8;
+  --nadia-turquoise-400: #5ec1b5;
+  --nadia-turquoise-500: #35ab9f;
+  --nadia-turquoise-600: #278f85;
+  --nadia-turquoise-700: #1f746d;
+  --nadia-gold-300: #d9c39b;
+  --nadia-gold-400: #c8ab76;
+  --nadia-gold-500: #b7925a;
+  --nadia-gold-600: #9d7742;
+  --nadia-ink: #22354a;
+  --nadia-soft-ink: #4d5f70;
+}
+
+/* Global text color tuning toward ink/turquoise luxury palette */
+.employee,
+.employee .page,
+.employee .page h1,
+.employee .page h2,
+.employee .card,
+.employee .welcome,
+.employee .table,
+.employee .reviewPanel,
+.employee .reviewSection,
+.employee .reviewGrid > div {
+  color: var(--nadia-ink);
+}
+
+.employee .welcome span,
+.employee .card p,
+.employee .notice,
+.employee .table th,
+.employee .fieldError,
+.employee .page small,
+.employee .reviewPanel small {
+  color: var(--nadia-soft-ink);
+}
+
+/* Convert strong blue accents to turquoise */
+.employee .welcome p,
+.employee .cards h2,
+.employee .balanceCards h2,
+.employee .calendarbutton,
+.employee .primarybutton,
+.employee .secondarybutton,
+.employee .reviewSection h3,
+.employee .reviewStatus {
+  color: var(--nadia-turquoise-600) !important;
+}
+
+/* Buttons: turquoise + gold luxury treatment */
+.employee .primarybutton,
+.employee .secondarybutton {
+  border: 1px solid rgba(183, 146, 90, 0.72) !important;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.86), rgba(244,249,248,0.78));
+  box-shadow:
+    0 6px 18px rgba(23, 38, 59, 0.06),
+    inset 0 1px 0 rgba(255,255,255,0.75);
+}
+
+.employee .primarybutton:hover,
+.employee .secondarybutton:hover {
+  background:
+    linear-gradient(180deg, rgba(94,193,181,0.18), rgba(183,146,90,0.12));
+  color: var(--nadia-turquoise-700) !important;
+  border-color: var(--nadia-gold-500) !important;
+}
+
+/* Cards: more bottom spacing and softer luxury framing */
+.employee .cards,
+.employee .balanceCards {
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.employee .cards > *,
+.employee .balanceCards > *,
+.employee .card,
+.employee .welcome {
+  margin-bottom: 10px;
+}
+
+.employee .card,
+.employee .welcome {
+  border: 1px solid rgba(200, 171, 118, 0.24) !important;
+  background: rgba(255,255,255,0.76) !important;
+  box-shadow:
+    0 14px 32px rgba(23, 38, 59, 0.065),
+    0 1px 0 rgba(255,255,255,0.55) inset;
+}
+
+/* All request labels use the same generous layout */
+.employee .requestform label,
+.employee .datefield,
+.employee .attendanceDetails label {
+  min-height: 160px;
+  align-content: start;
+}
+
+/* Make all form controls the same height, including leave type / estehghaghi */
+.employee .requestform input,
+.employee .requestform select,
+.employee .requestform textarea,
+.employee .datepickerinput,
+.employee .attendanceSelect,
+.employee .attendanceDetails input,
+.employee .attendanceDetails select,
+.employee .reviewSection input,
+.employee .reviewSection textarea {
+  min-height: 52px !important;
+  border: 1px solid rgba(200, 171, 118, 0.70) !important;
+  border-radius: 14px !important;
+  background: rgba(255,255,255,0.95) !important;
+  color: var(--nadia-ink) !important;
+}
+
+/* Textareas stay visually consistent but allow more content height */
+.employee .requestform textarea,
+.employee .attendanceDetails textarea,
+.employee .reviewSection textarea {
+  min-height: 110px !important;
+}
+
+/* The select field for leave type should never look smaller */
+.employee .requestform select,
+.employee .attendanceSelect {
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+  line-height: 1.8 !important;
+  appearance: auto;
+}
+
+/* Date field wrapper should match neighboring fields */
+.employee .dateinputwrap,
+.employee .datepickercontainer {
+  min-height: 52px;
+}
+
+/* Focus state: turquoise ring + warm gold edge */
+.employee .requestform label:focus-within,
+.employee .datefield:focus-within,
+.employee .attendanceDetails label:focus-within {
+  border-color: rgba(183, 146, 90, 0.52) !important;
+  box-shadow:
+    0 0 0 3px rgba(53, 171, 159, 0.12),
+    0 10px 26px rgba(23, 38, 59, 0.08);
+}
+
+.employee .requestform input:focus,
+.employee .requestform select:focus,
+.employee .requestform textarea:focus,
+.employee .datepickerinput:focus,
+.employee .attendanceSelect:focus-visible {
+  border-color: var(--nadia-turquoise-500) !important;
+  box-shadow: 0 0 0 3px rgba(53, 171, 159, 0.12) !important;
+}
+
+/* Calendar icon and date controls */
+.employee .calendarbutton {
+  background: rgba(53, 171, 159, 0.10);
+  border: 1px solid rgba(183, 146, 90, 0.36);
+}
+
+.employee .calendarbutton:hover {
+  background: rgba(53, 171, 159, 0.18);
+}
+
+/* Notice / warning readability fix for the attendance page text */
+.employee .notice,
+.employee p.notice,
+.employee .card .notice,
+.employee .attendanceDetails p,
+.employee p.leaveOverlapWarning {
+  font-size: 14px !important;
+  line-height: 2 !important;
+  color: #6f5328 !important;
+}
+
+.employee .notice {
+  background: linear-gradient(180deg, rgba(255,252,246,0.92), rgba(251,246,236,0.90));
+  border: 1px solid rgba(183, 146, 90, 0.82) !important;
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 4px 18px rgba(23, 38, 59, 0.035);
+}
+
+/* Improve attendance/report arrows and controls */
+.employee .header,
+.employee .menubutton,
+.employee .reviewClose {
+  color: var(--nadia-turquoise-600);
+}
+
+.employee .menubutton,
+.employee .reviewClose {
+  border-color: rgba(183, 146, 90, 0.44);
+  background: rgba(255,255,255,0.78);
+}
+
+/* Sidebar / selected item tones if those classes exist in module composition */
+.employee :global(.active),
+.employee :global([aria-current="page"]) {
+  color: var(--nadia-turquoise-600);
+}
+
+/* Tables: softer luxury look */
+.employee .table tbody td {
+  background: rgba(255,255,255,0.78) !important;
+  color: var(--nadia-ink);
+}
+
+.employee .table tbody tr:hover td {
+  background: rgba(143, 210, 200, 0.22) !important;
+}
+
+/* Review panel accents */
+.employee .reviewPanel {
+  background: rgba(255,255,255,0.78) !important;
+  border: 1px solid rgba(200, 171, 118, 0.26) !important;
+  box-shadow: 0 14px 30px rgba(23, 38, 59, 0.06);
+}
+
+.employee .reviewGrid > div,
+.employee .reviewSection {
+  background: rgba(252,253,253,0.82) !important;
+  border: 1px solid rgba(200, 171, 118, 0.22) !important;
+}
+
+.employee .reviewStatus {
+  background: rgba(53, 171, 159, 0.10) !important;
+  border: 1px solid rgba(183, 146, 90, 0.34);
+}
+
+/* Responsive fine-tuning */
+@media screen and (max-width: 600px) {
+  .employee .cards,
+  .employee .balanceCards {
+    margin-bottom: 14px;
+    gap: 14px;
+  }
+
+  .employee .card,
+  .employee .welcome {
+    margin-bottom: 8px;
+  }
+
+  .employee .requestform label,
+  .employee .datefield,
+  .employee .attendanceDetails label {
+    min-height: auto;
+  }
+
+  .employee .requestform input,
+  .employee .requestform select,
+  .employee .datepickerinput,
+  .employee .attendanceSelect {
+    min-height: 50px !important;
+  }
+}

@@ -286,3 +286,426 @@ body .rmdp-day.rmdp-selected span:not(.highlight) { color:#fff; background:#278f
 @media (prefers-reduced-motion: reduce) {
   #root select, #root button { transition:none !important; }
 }
+
+/* NADIAHR LIGHT MODE V1.2 BEGIN */
+
+/* Champagne gold design tokens */
+:root {
+  --nadia-champagne: #B89D6A;
+  --nadia-champagne-line: rgba(184,157,106,.58);
+  --nadia-champagne-soft: rgba(184,157,106,.13);
+  --gold-color: #B89D6A;
+  color-scheme: light;
+}
+
+/* =====================================
+   1. MATCH LOCAL SIDEBAR TO PRODUCTION
+   ===================================== */
+
+#root aside[class*="sidebar"] {
+  background: linear-gradient(
+    180deg,
+    #4F797C 0%,
+    #496A70 52%,
+    #435662 100%
+  ) !important;
+
+  color: #F5FAFA !important;
+  border-left: 1px solid rgba(255,255,255,.16) !important;
+
+  box-shadow:
+    -12px 0 35px rgba(20,40,50,.12),
+    inset 1px 0 0 rgba(255,255,255,.05) !important;
+
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+#root aside[class*="sidebar"] [class*="sidebarlogo"] {
+  border-bottom: 1px solid rgba(255,255,255,.16) !important;
+}
+
+#root aside[class*="sidebar"] [class*="sidebarlink"],
+#root aside[class*="sidebar"] [class*="sidebarlogout"] {
+  color: #F0F7F7 !important;
+}
+
+#root aside[class*="sidebar"] [class*="sidebarlabel"],
+#root aside[class*="sidebar"] [class*="sidebarfooter"] p {
+  color: #D1DEDF !important;
+}
+
+#root aside[class*="sidebar"] [class*="sidebarlogotext"] h4 {
+  color: #FFFFFF !important;
+}
+
+#root aside[class*="sidebar"] [class*="sidebarlogotext"] p,
+#root aside[class*="sidebar"] [class*="sidebarlogosvg"] {
+  color: #4DC7B7 !important;
+}
+
+#root aside[class*="sidebar"] [class*="sidebarlink"]:hover {
+  background: rgba(255,255,255,.09) !important;
+  color: #FFFFFF !important;
+}
+
+#root aside[class*="sidebar"] [class*="activeIndicator"] {
+  background: rgba(77,199,183,.17) !important;
+}
+
+#root aside[class*="sidebar"] [class*="activeIndicator"]::after {
+  background: #62D6C7 !important;
+}
+
+#root aside[class*="sidebar"] [class*="workspaceSwitch"] {
+  background: rgba(77,199,183,.13) !important;
+  border-color: rgba(77,199,183,.45) !important;
+  color: #E5F7F4 !important;
+}
+
+#root aside[class*="sidebar"] [class*="sidebarfooter"] {
+  border-top-color: rgba(255,255,255,.16) !important;
+}
+
+/* =====================================
+   2. REMOVE DARK HEADER SEPARATORS
+   ===================================== */
+
+#root main[class*="employeemain"] > header[class*="header"] {
+  border-bottom: 1px solid var(--nadia-champagne-line) !important;
+  color: #536579 !important;
+}
+
+/* =====================================
+   3. REPLACE BLACK FORM UNDERLINES
+   ===================================== */
+
+#root main[class*="employeemain"]
+form[class*="requestform"] > label::after {
+  background-color: var(--nadia-champagne) !important;
+  height: 1px !important;
+  opacity: .85 !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] > label::before {
+  background-color: var(--nadia-champagne) !important;
+  height: 2px !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] > label:focus-within::after {
+  background-color: var(--nadia-champagne) !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] > label:focus-within::before {
+  background-color: var(--nadia-champagne) !important;
+}
+
+/* Preserve red validation indicators. */
+#root main[class*="employeemain"]
+form[class*="requestform"] > label[class*="invalidField"]::after,
+#root main[class*="employeemain"]
+form[class*="requestform"] > label[class*="invalidField"]::before {
+  background-color: #D65C68 !important;
+}
+
+/* =====================================
+   4. FIX FORM SPACING
+   ===================================== */
+
+#root main[class*="employeemain"] section[class*="page"] {
+  padding-top: 23px !important;
+  gap: 19px !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  column-gap: clamp(20px, 2vw, 30px) !important;
+  row-gap: 25px !important;
+  align-items: end !important;
+  width: 100%;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] > label {
+  min-width: 0 !important;
+  gap: 9px !important;
+  padding-bottom: 5px !important;
+  color: #506176 !important;
+  line-height: 1.9 !important;
+  font-size: 13px !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] > label > input[readonly] {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 42px !important;
+  padding: 9px 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: #34495E !important;
+  box-shadow: none !important;
+  text-align: right;
+}
+
+/* Editable fields */
+#root main[class*="employeemain"]
+form[class*="requestform"] input:not([readonly]):not([type="checkbox"]),
+#root main[class*="employeemain"]
+form[class*="requestform"] select,
+#root main[class*="employeemain"]
+form[class*="requestform"] textarea {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 46px !important;
+  color: #34495E !important;
+  background: rgba(255,255,255,.96) !important;
+  border: 1px solid var(--nadia-champagne-line) !important;
+  border-radius: 9px !important;
+  box-shadow: 0 2px 8px rgba(30,45,60,.035) !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] input:not([readonly]):focus,
+#root main[class*="employeemain"]
+form[class*="requestform"] select:focus,
+#root main[class*="employeemain"]
+form[class*="requestform"] textarea:focus {
+  border-color: var(--nadia-champagne) !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(184,157,106,.12) !important;
+}
+
+/* =====================================
+   5. DATE PICKER SPACING
+   ===================================== */
+
+#root main[class*="employeemain"]
+form[class*="requestform"] [class*="dateinputwrap"] {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] input[class*="datepickerinput"] {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  padding-inline-start: 48px !important;
+  padding-inline-end: 12px !important;
+  border: 1px solid var(--nadia-champagne-line) !important;
+  border-radius: 9px !important;
+  background: #FFFFFF !important;
+  color: #34495E !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] button[class*="calendarbutton"] {
+  position: absolute !important;
+  inset-inline-start: 5px !important;
+  inset-inline-end: auto !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  color: #008D91 !important;
+  background: rgba(77,199,183,.09) !important;
+  border: 1px solid rgba(77,199,183,.20) !important;
+  border-radius: 8px !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] button[class*="calendarbutton"] svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* =====================================
+   6. TIME PICKER SPACING
+   ===================================== */
+
+#root main[class*="employeemain"]
+form[class*="requestform"] span[class*="field"] {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] span[class*="field"] input {
+  width: 100% !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  border: 1px solid var(--nadia-champagne-line) !important;
+  border-radius: 9px !important;
+  background: #FFFFFF !important;
+  color: #34495E !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] span[class*="field"] button[class*="trigger"] {
+  position: absolute !important;
+  right: 5px !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 5px !important;
+  color: #008D91 !important;
+  background: rgba(77,199,183,.08) !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+}
+
+/* =====================================
+   7. TOP NOTICE — CHAMPAGNE DESIGN
+   ===================================== */
+
+#root main[class*="employeemain"]
+p[class*="notice"] {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 10px 16px !important;
+
+  color: #78623E !important;
+
+  background: linear-gradient(
+    110deg,
+    rgba(255,251,241,.96),
+    rgba(239,228,204,.68)
+  ) !important;
+
+  border: 1px solid rgba(184,157,106,.58) !important;
+  border-radius: 10px !important;
+
+  box-shadow: 0 3px 12px rgba(90,72,39,.045) !important;
+
+  line-height: 1.9 !important;
+  font-size: 12px !important;
+  text-align: right !important;
+}
+
+/* =====================================
+   8. CARD AND BUTTON SPACING
+   ===================================== */
+
+#root main[class*="employeemain"]
+section[class*="page"] > div[class*="card"] {
+  padding: 24px !important;
+  gap: 19px !important;
+  background: rgba(255,255,255,.94) !important;
+  border: 1px solid rgba(184,157,106,.34) !important;
+  border-radius: 13px !important;
+  box-shadow: 0 9px 28px rgba(30,45,60,.055) !important;
+}
+
+#root main[class*="employeemain"] [class*="actions"] {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  flex-wrap: wrap !important;
+}
+
+#root main[class*="employeemain"]
+form[class*="requestform"] > button[type="submit"] {
+  margin-top: 3px !important;
+  min-width: 108px !important;
+  min-height: 44px !important;
+}
+
+/* =====================================
+   9. TABLE AND OTHER SEPARATORS
+   ===================================== */
+
+#root main[class*="employeemain"] table th,
+#root main[class*="employeemain"] table td {
+  border-bottom-color: rgba(184,157,106,.42) !important;
+}
+
+#root main[class*="employeemain"] [class*="reviewHeader"],
+#root main[class*="employeemain"] [class*="reviewLine"],
+#root main[class*="employeemain"] [class*="reviewHistory"] {
+  border-color: rgba(184,157,106,.42) !important;
+}
+
+#root main[class*="employeemain"] [class*="reviewPanel"],
+#root main[class*="employeemain"] [class*="reviewSection"],
+#root main[class*="employeemain"] [class*="reviewGrid"] > div {
+  background: rgba(255,255,255,.94) !important;
+  color: #34495E !important;
+  border-color: rgba(184,157,106,.42) !important;
+}
+
+#root main[class*="employeemain"] [class*="reviewPanel"] p,
+#root main[class*="employeemain"] [class*="reviewPanel"] h2,
+#root main[class*="employeemain"] [class*="reviewPanel"] h3,
+#root main[class*="employeemain"] [class*="reviewPanel"] small {
+  color: #42566A !important;
+}
+
+/* Calendar */
+body .rmdp-wrapper {
+  color: #34495E !important;
+  background: #FFFFFF !important;
+  border: 1px solid rgba(184,157,106,.5) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 16px 38px rgba(30,45,60,.14) !important;
+}
+
+body .rmdp-week-day {
+  color: #008D91 !important;
+}
+
+body .rmdp-day.rmdp-selected span:not(.highlight) {
+  background: #008D91 !important;
+  color: #FFFFFF !important;
+}
+
+/* Responsive spacing */
+@media (max-width: 768px) {
+  #root main[class*="employeemain"] section[class*="page"] {
+    padding-top: 18px !important;
+    gap: 15px !important;
+  }
+
+  #root main[class*="employeemain"]
+  form[class*="requestform"] {
+    grid-template-columns: minmax(0,1fr) !important;
+    row-gap: 20px !important;
+  }
+
+  #root main[class*="employeemain"]
+  section[class*="page"] > div[class*="card"] {
+    padding: 17px !important;
+  }
+
+  #root main[class*="employeemain"]
+  p[class*="notice"] {
+    padding: 10px 12px !important;
+  }
+}
+
+/* NADIAHR LIGHT MODE V1.2 END */
