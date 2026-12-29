@@ -286,31 +286,3 @@ body .rmdp-day.rmdp-selected span:not(.highlight) { color:#fff; background:#278f
 @media (prefers-reduced-motion: reduce) {
   #root select, #root button { transition:none !important; }
 }
-
-
-/* LIGHT MODE BACKGROUND FIX — remove legacy dark particle image */
-#root [class*="_employee_"] {
-  background-color: #f4f6f8 !important;
-  color: #263b52 !important;
-}
-
-#root [class*="_employeemain_"] {
-  background:
-    radial-gradient(ellipse at 92% 5%, rgba(77,199,183,.075) 0%, rgba(77,199,183,0) 34%),
-    radial-gradient(ellipse at 7% 96%, rgba(181,155,104,.065) 0%, rgba(181,155,104,0) 32%),
-    linear-gradient(135deg, #f8fafb 0%, #f0f4f6 56%, #f8f7f3 100%) !important;
-  background-image:
-    radial-gradient(ellipse at 92% 5%, rgba(77,199,183,.075) 0%, rgba(77,199,183,0) 34%),
-    radial-gradient(ellipse at 7% 96%, rgba(181,155,104,.065) 0%, rgba(181,155,104,0) 32%),
-    linear-gradient(135deg, #f8fafb 0%, #f0f4f6 56%, #f8f7f3 100%) !important;
-  background-color: #f4f6f8 !important;
-  background-repeat: no-repeat !important;
-  background-position: center top !important;
-  background-size: cover !important;
-  color: #263b52 !important;
-}
-
-#root [class*="_employeemain_"] > [class*="_header_"] {
-  color: #526579 !important;
-  border-color: rgba(40,66,91,.14) !important;
-}
