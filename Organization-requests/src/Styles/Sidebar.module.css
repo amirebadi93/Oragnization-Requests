@@ -333,3 +333,61 @@
  .sidebarfooter p{display:none;}
  .workspaceSwitch{margin-bottom:4px;padding:6px 10px;}
 }
+
+/* NADIAHR_SIDEBAR_NO_HORIZONTAL_SCROLLBAR
+   Prevent full-width links plus horizontal padding from overflowing the nav.
+   Keeps vertical navigation scrolling and the footer switch/logout visible. */
+@media screen {
+  .sidebar {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .sidebarnav {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-inline: contain !important;
+  }
+
+  .sidebarlist,
+  .sidebarlist > li {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .sidebarlink,
+  .sidebarlogout {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .sidebarlink > span,
+  .sidebarlogout > span {
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .sidebarfooter {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+    overflow: hidden !important;
+  }
+
+  .workspaceSwitch {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}

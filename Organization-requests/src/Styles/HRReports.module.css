@@ -457,3 +457,45 @@
     font-size: 15px;
   }
 }
+
+/* NADIAHR_REPORT_MODE_EXCLUSIVE_ACTIVE_BUTTON
+   Only the selected Daily OR Monthly report mode is visually active. */
+@media screen {
+  .page .tabs {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+  }
+
+  /* Both modes are neutral until selected. */
+  .page .tabs button:not(.selected) {
+    color: #087e78 !important;
+    background: rgba(255,255,255,.82) !important;
+    border: 1px solid rgba(190,157,101,.72) !important;
+    box-shadow: 0 3px 12px rgba(32,54,74,.045) !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+  }
+
+  /* The single selected mode gets the turquoise fill. */
+  .page .tabs button.selected,
+  .page .tabs button[aria-pressed="true"] {
+    color: #ffffff !important;
+    background: linear-gradient(135deg, #18a195, #087e78) !important;
+    border: 1px solid rgba(190,157,101,.76) !important;
+    box-shadow: 0 7px 18px rgba(8,126,120,.18), inset 0 1px 0 rgba(255,255,255,.18) !important;
+    font-weight: 700 !important;
+  }
+
+  .page .tabs button:not(.selected):hover:not(:disabled) {
+    color: #075f5a !important;
+    background: rgba(77,199,183,.10) !important;
+  }
+
+  .page .tabs button:focus-visible {
+    outline: 2px solid #35b8aa !important;
+    outline-offset: 3px !important;
+  }
+}
